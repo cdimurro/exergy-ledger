@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Exergy Ledger — Physical-State Energy Quality Explorer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="hero-top">
+        <div>
+          <p class="eyebrow">OPEN PHYSICAL-STATE ENERGY QUALITY DATABASE · SPEC v<span id="spec-version">0.2</span></p>
+          <h1>Exergy Ledger Explorer</h1>
+          <p class="subtitle">
+            Inspect energy quantity alongside thermodynamic exergy quality (<em>f<sub>x</sub></em>),
+            recompute dead-state <em>T<sub>0</sub></em> live in your browser, audit self-verifying notation,
+            and query the published Parquet ledger with zero local installation.
+          </p>
+        </div>
+        <div class="hero-badges">
+          <span class="badge badge-ok" id="data-status-badge">Loading bundle…</span>
+          <span class="badge badge-muted" id="parquet-badge">Parquet: checking…</span>
+        </div>
+      </div>
+
+      <section class="kpi-strip" aria-label="Key ledger indicators">
+        <article class="kpi-card">
+          <span class="kpi-label">Published Records</span>
+          <strong class="kpi-value" id="kpi-records">—</strong>
+          <span class="kpi-sub" id="kpi-filtered-note">Filtered: —</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Multi-Stage Chains</span>
+          <strong class="kpi-value" id="kpi-chains">—</strong>
+          <span class="kpi-sub">Primary → Applied</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Verified Open Sources</span>
+          <strong class="kpi-value" id="kpi-sources">—</strong>
+          <span class="kpi-sub">Provenance &amp; license tracked</span>
+        </article>
+        <article class="kpi-card kpi-accent">
+          <span class="kpi-label">Dead-State T<sub>0</sub></span>
+          <strong class="kpi-value"><span id="kpi-active-t0">20.0</span> °C</strong>
+          <span class="kpi-sub">Canonical: <span id="kpi-canonical-t0">20.0</span> °C</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">F0 Blind Energy Share</span>
+          <strong class="kpi-value" id="kpi-f0-share">—</strong>
+          <span class="kpi-sub">Unstated temperature/quality</span>
+        </article>
+      </section>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Verified Headlines & Exergy Factor Reference -->
+    <section class="panel" aria-label="Verified energy-quality headlines and reference examples">
+      <div class="panel-head">
+        <div>
+          <h2>Verified Energy-Quality Headlines &amp; Reference Scale</h2>
+          <p class="panel-sub">
+            Reference scale at <em>T<sub>0</sub></em> = 20 °C:
+            <strong>Electricity</strong> <em>f<sub>x</sub></em> = 1.00 ·
+            <strong>Natural gas</strong> <em>f<sub>x</sub></em> = 0.93 ·
+            <strong>80 °C hot water</strong> <em>f<sub>x</sub></em> = 0.170 ·
+            <strong>7 °C chilled water</strong> <em>f<sub>x</sub></em> = 0.082 (at 30 °C outdoor sink).
+          </p>
+        </div>
+        <span class="badge badge-ok" id="headline-eu-badge">EU27 Heat: loading…</span>
+      </div>
+      <div id="verified-headlines-strip" class="chain-metrics"></div>
+    </section>
+
+    <!-- Controls Bar -->
+    <section class="panel controls-panel" aria-label="Interactive controls">
+      <div class="t0-control-row">
+        <div class="t0-header">
+          <label for="t0-slider" class="control-title">
+            Live Dead-State Reference Temperature (<em>T<sub>0</sub></em>):
+            <strong class="t0-readout"><span id="t0-value">20</span> °C</strong>
+            <span class="muted">(<span id="t0-kelvin">293.15</span> K)</span>
+          </label>
+          <div class="preset-group" role="group" aria-label="T0 presets">
+            <button type="button" class="btn-chip" data-t0="0">0 °C Winter</button>
+            <button type="button" class="btn-chip active" data-t0="20">20 °C Canonical</button>
+            <button type="button" class="btn-chip" data-t0="25">25 °C ISO</button>
+            <button type="button" class="btn-chip" data-t0="35">35 °C Summer</button>
+          </div>
+        </div>
+        <input type="range" id="t0-slider" min="-10" max="45" step="1" value="20" />
+        <p class="help-text">
+          Dynamically recomputes thermal Carnot <em>f<sub>x</sub></em>, sensible log-mean <em>f<sub>x</sub></em>,
+          accessible exergy (MWh<sub>ex</sub>), and Carnot heat-pump COP ceiling across all charts &amp; rows.
+          Electricity (<em>f<sub>x</sub></em> = 1.0) and chemical fuels (25 °C basis) remain invariant.
+        </p>
+      </div>
+
+      <div class="facets-grid">
+        <label class="field">
+          <span>Geography</span>
+          <select id="filter-geo"><option value="">All geographies</option></select>
+        </label>
+        <label class="field">
+          <span>Stage</span>
+          <select id="filter-stage"><option value="">All stages</option></select>
+        </label>
+        <label class="field">
+          <span>Fidelity Tier</span>
+          <select id="filter-tier"><option value="">All tiers</option></select>
+        </label>
+        <label class="field">
+          <span>Evidence Class</span>
+          <select id="filter-evidence"><option value="">All classes</option></select>
+        </label>
+        <label class="field">
+          <span>Source ID</span>
+          <select id="filter-source"><option value="">All sources</option></select>
+        </label>
+        <label class="field">
+          <span>Max Temp (°C)</span>
+          <input type="number" id="filter-max-temp" placeholder="e.g. 400" step="10" />
+        </label>
+        <label class="field field-search">
+          <span>Search (ID, sector, carrier, notation)</span>
+          <input type="search" id="filter-search" placeholder="Filter records…" />
+        </label>
+        <div class="field field-actions">
+          <label class="checkbox-label">
+            <input type="checkbox" id="filter-include-ref" checked />
+            <span>Include Reference Physics</span>
+          </label>
+          <button type="button" id="btn-reset-filters" class="btn-secondary">Reset Filters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pure-SVG Visualizations -->
+    <section class="viz-grid" aria-label="Thermodynamic visualizations">
+      <article class="panel viz-card">
+        <div class="panel-head">
+          <div>
+            <h2>Energy Quantity vs. Accessible Exergy</h2>
+            <p class="panel-sub">Top filtered streams/sectors · Bounded intervals show [<em>f<sub>x,low</sub></em>, <em>f<sub>x,high</sub></em>] whiskers &amp; open <code>&gt;1000 °C</code> arrows</p>
+          </div>
+          <div class="legend-inline">
+            <span class="leg-item"><i class="swatch swatch-energy"></i>Energy (MWh)</span>
+            <span class="leg-item"><i class="swatch swatch-exergy"></i>Accessible Exergy (MWh<sub>ex</sub>)</span>
+            <span class="leg-item"><i class="swatch swatch-bound"></i>Bounded range</span>
+          </div>
+        </div>
+        <div id="chart-energy-exergy" class="svg-host" role="img" aria-label="Energy versus Exergy grouped bar chart"></div>
+      </article>
+
+      <article class="panel viz-card">
+        <div class="panel-head">
+          <div>
+            <h2>Stage-by-Stage Exergy Destruction Waterfall</h2>
+            <p class="panel-sub" id="chain-callout">Select a reference or F3 SCADA chain to inspect exergy retention across stages.</p>
+          </div>
+          <label class="chain-picker">
+            <span class="sr-only">Select chain</span>
+            <select id="chain-selector"></select>
+          </label>
+        </div>
+        <div id="chart-chain-waterfall" class="svg-host" role="img" aria-label="Stage-by-stage energy and exergy waterfall"></div>
+        <div id="chain-metrics" class="chain-metrics"></div>
+      </article>
+    </section>
+
+    <!-- Interactive Temperature Resolver (Barrier 2) -->
+    <section class="panel auditor-panel" aria-label="Missing temperature resolver">
+      <div class="panel-head">
+        <div>
+          <h2>Resolve a Missing Temperature (Barrier 2)</h2>
+          <p class="panel-sub">Convert steam pressure, site temperature, or a cited industrial process into thermodynamic bounds and a plain-language work equivalent — without inventing point estimates.</p>
+        </div>
+        <span id="resolver-badge" class="badge badge-muted">Ready</span>
+      </div>
+      <div class="facets-grid">
+        <label class="field">
+          <span>Energy (MWh)</span>
+          <input type="number" id="res-energy" value="10" min="0.001" step="1" />
+        </label>
+        <label class="field">
+          <span>Site Temp (°C, optional)</span>
+          <input type="number" id="res-temp-c" placeholder="e.g. 80" step="1" />
+        </label>
+        <label class="field">
+          <span>Steam Pressure (bar g, optional)</span>
+          <input type="number" id="res-pressure-barg" placeholder="e.g. 10" step="0.5" />
+        </label>
+        <label class="field field-search">
+          <span>Cited Process Dictionary (optional)</span>
+          <select id="res-process-key"><option value="">None / unknown (honest F0)</option></select>
+        </label>
+      </div>
+      <div id="resolver-result" class="auditor-result" style="margin-top:12px;"></div>
+    </section>
+
+    <!-- Interactive Self-Verifying Notation Auditor -->
+    <section class="panel auditor-panel" aria-label="Self-verifying notation auditor">
+      <div class="panel-head">
+        <div>
+          <h2>Self-Verifying Notation Auditor</h2>
+          <p class="panel-sub">Independently parses bracketed physical states and re-derives <em>f<sub>x</sub></em> directly from first principles.</p>
+        </div>
+        <span id="auditor-badge" class="badge badge-muted">Ready</span>
+      </div>
+      <div class="auditor-examples" id="auditor-examples">
+        <button type="button" class="btn-chip" data-notation="3 MWh_th, fx = 0.170 [Th = 80 C, T0 = 20 C]">Isothermal 80 °C</button>
+        <button type="button" class="btn-chip" data-notation="3 MWh_th, fx = 0.145 [Ts = 80 C, Tr = 60 C, T0 = 20 C]">Sensible 80/60 °C</button>
+        <button type="button" class="btn-chip" data-notation="4.5 MWh_th, fx = 0.082 [Tcold = 7 C, T0 = 30 C]">Cooling 7 °C</button>
+        <button type="button" class="btn-chip" data-notation="1000 MWh_th, fx = 0.21-0.56 [Th = 100-400 C, T0 = 20 C]">Closed Range 100–400 °C</button>
+        <button type="button" class="btn-chip" data-notation="1000 MWh_th, fx >= 0.77 [Th > 1000 C, T0 = 20 C]">Open &gt;1000 °C</button>
+      </div>
+      <div class="auditor-input-row">
+        <input type="text" id="auditor-input" value="3 MWh_th, fx = 0.170 [Th = 80 C, T0 = 20 C]" aria-label="Exergy Ledger notation string" />
+        <button type="button" id="btn-audit" class="btn-primary">Verify Notation</button>
+      </div>
+      <div id="auditor-result" class="auditor-result"></div>
+    </section>
+
+    <!-- Filtered Records Table -->
+    <section class="panel table-panel" aria-label="Filtered ledger records">
+      <div class="panel-head">
+        <div>
+          <h2>Published Ledger Records</h2>
+          <p class="panel-sub" id="table-count-label">Showing 0 of 0 matching rows · Click any notation to audit it above.</p>
+        </div>
+        <div class="table-actions">
+          <button type="button" id="btn-export-csv" class="btn-secondary">Download CSV</button>
+          <button type="button" id="btn-export-jsonl" class="btn-secondary">Download JSONL</button>
+          <button type="button" id="btn-export-md" class="btn-secondary">Download Markdown</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Record ID</th>
+              <th>Geo</th>
+              <th>Sector</th>
+              <th>Stage</th>
+              <th>Carrier</th>
+              <th class="num">Energy (MWh)</th>
+              <th>State (°C)</th>
+              <th class="num">f<sub>x</sub> (live T<sub>0</sub>)</th>
+              <th class="num">Carnot COP</th>
+              <th class="num">Exergy (MWh<sub>ex</sub>)</th>
+              <th>Tier</th>
+              <th>Notation &amp; Plain-Language Gloss</th>
+            </tr>
+          </thead>
+          <tbody id="records-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <button type="button" id="btn-load-more" class="btn-secondary" hidden>Load 100 more rows</button>
+      </div>
+    </section>
+
+    <!-- DuckDB-WASM Power-User SQL Drawer -->
+    <section class="panel sql-panel" aria-label="DuckDB-WASM SQL query drawer">
+      <details id="duckdb-drawer">
+        <summary class="drawer-summary">
+          <span><strong>DuckDB-WASM Power-User SQL Drawer</strong> — Query full <code>data/exergy_ledger.parquet</code> directly in-browser (optional CDN load)</span>
+          <span class="badge badge-muted" id="duckdb-status">Not loaded</span>
+        </summary>
+        <div class="drawer-body">
+          <div class="sql-toolbar">
+            <button type="button" id="btn-load-duckdb" class="btn-primary">Load DuckDB-WASM Engine</button>
+            <button type="button" class="btn-chip sql-preset" data-sql="SELECT geo_code, stage, COUNT(*) AS rows, ROUND(SUM(energy_mwh), 1) AS total_mwh FROM 'exergy_ledger.parquet' GROUP BY 1, 2 ORDER BY total_mwh DESC LIMIT 15;">Top Geo × Stage</button>
+            <button type="button" class="btn-chip sql-preset" data-sql="SELECT geo_code, sector_code, source_c_min, source_c_max, ROUND(energy_mwh, 1) AS mwh, notation FROM 'exergy_ledger.parquet' WHERE stage = 'useful' AND stream_type = 'heat' AND COALESCE(source_c, source_c_max) <= 400 ORDER BY energy_mwh DESC LIMIT 20;">Low/Med Heat ≤400 °C</button>
+            <button type="button" class="btn-chip sql-preset" data-sql="SELECT fidelity_tier, evidence_class, COUNT(*) AS n, ROUND(SUM(energy_mwh), 1) AS mwh FROM 'exergy_ledger.parquet' GROUP BY 1, 2 ORDER BY 1, 2;">Fidelity Breakdown</button>
+          </div>
+          <textarea id="sql-editor" rows="4" aria-label="SQL query">SELECT geo_code, stage, COUNT(*) AS rows, ROUND(SUM(energy_mwh), 1) AS total_mwh FROM 'exergy_ledger.parquet' GROUP BY 1, 2 ORDER BY total_mwh DESC LIMIT 15;</textarea>
+          <div class="sql-run-row">
+            <button type="button" id="btn-run-sql" class="btn-primary" disabled>Run SQL Query</button>
+            <span id="sql-timing" class="muted"></span>
+          </div>
+          <div id="sql-output" class="table-wrap"></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Exports, Google Sheets & AI Agent Integration -->
+    <section class="panel integration-panel" aria-label="Google Sheets and AI Agent integration">
+      <h2>Spreadsheet &amp; AI Agent Integration</h2>
+      <div class="integration-grid">
+        <div class="code-card">
+          <div class="code-card-head">
+            <h3>Google Sheets <code>=IMPORTDATA()</code></h3>
+            <button type="button" class="btn-chip" id="btn-copy-sheets">Copy Formula</button>
+          </div>
+          <p class="panel-sub">Reflects your active filters when served by <code>exergy_ledger.http_api</code>:</p>
+          <pre id="sheets-formula" class="code-block"></pre>
+        </div>
+        <div class="code-card">
+          <div class="code-card-head">
+            <h3>MCP Server Config (Claude Desktop / Cursor / Droid)</h3>
+            <button type="button" class="btn-chip" id="btn-copy-mcp">Copy JSON</button>
+          </div>
+          <p class="panel-sub">Connect AI agents directly to the local Exergy Ledger MCP server:</p>
+          <pre id="mcp-config" class="code-block">{
+  "mcpServers": {
+    "exergy-ledger": {
+      "command": "exergy-ledger-mcp",
+      "args": ["--db", "data/published/exergy_ledger.sqlite"]
+    }
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>Exergy Ledger · Open Physical-State Energy Quality Database · Zero-Install Static Explorer</span>
+      <span id="footer-sources-note">All calculations preserve Layer-2 physical states and Layer-4 self-verifying notation.</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

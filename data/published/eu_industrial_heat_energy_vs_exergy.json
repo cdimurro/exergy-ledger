@@ -1,0 +1,62 @@
+{
+  "layer": "verified_empirical_core",
+  "geo_code": "EU27",
+  "source_id": "SRC-IHEU",
+  "stream_count": 53,
+  "total_useful_heat_twh": 1039.542,
+  "unspecified_f0_twh": 549.246,
+  "unspecified_f0_share_pct": 52.84,
+  "temperature_banded_twh": 490.297,
+  "below_fx_0_21_twh": 129.621,
+  "below_fx_0_21_share_pct": 12.47,
+  "below_fx_0_21_share_of_banded_pct": 26.44,
+  "total_accessible_exergy_twh_low": 248.784,
+  "has_open_upper": true,
+  "by_temperature_band": [
+    {
+      "temperature_band": "unspecified",
+      "streams": 23,
+      "useful_heat_twh": 549.246,
+      "share_of_useful_heat_pct": 52.84,
+      "accessible_exergy_twh_low": 0.0,
+      "accessible_exergy_twh_high": 0.0,
+      "fx_high_open": false
+    },
+    {
+      "temperature_band": ">1000 C (fx >= 0.77)",
+      "streams": 7,
+      "useful_heat_twh": 251.891,
+      "share_of_useful_heat_pct": 24.23,
+      "accessible_exergy_twh_low": 193.892,
+      "accessible_exergy_twh_high": null,
+      "fx_high_open": true
+    },
+    {
+      "temperature_band": "20-100 C (fx = 0.00-0.21)",
+      "streams": 12,
+      "useful_heat_twh": 129.621,
+      "share_of_useful_heat_pct": 12.47,
+      "accessible_exergy_twh_low": 0.0,
+      "accessible_exergy_twh_high": 27.789,
+      "fx_high_open": false
+    },
+    {
+      "temperature_band": "400-1000 C (fx = 0.56-0.77)",
+      "streams": 8,
+      "useful_heat_twh": 90.169,
+      "share_of_useful_heat_pct": 8.67,
+      "accessible_exergy_twh_low": 50.901,
+      "accessible_exergy_twh_high": 69.407,
+      "fx_high_open": false
+    },
+    {
+      "temperature_band": "100-400 C (fx = 0.21-0.56)",
+      "streams": 3,
+      "useful_heat_twh": 18.616,
+      "share_of_useful_heat_pct": 1.79,
+      "accessible_exergy_twh_low": 3.991,
+      "accessible_exergy_twh_high": 10.509,
+      "fx_high_open": false
+    }
+  ]
+}

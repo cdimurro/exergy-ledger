@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/cdimurro/exergy-ledger/main/schemas/exergy_ledger_source_v0.2.schema.json",
+  "title": "Exergy Ledger Source Registry Entry (v0.2)",
+  "type": "object",
+  "required": ["source_id", "name", "publisher", "geography", "license", "license_verified", "redistributable", "status"],
+  "properties": {
+    "source_id": {"type": "string", "minLength": 1},
+    "name": {"type": "string", "minLength": 1},
+    "publisher": {"type": "string"},
+    "geography": {"type": "string"},
+    "vintage": {"type": "string"},
+    "description": {"type": "string"},
+    "stages": {"type": "array", "items": {"type": "string"}},
+    "temperature_detail": {"type": "string"},
+    "expected_evidence_class": {"type": "string"},
+    "license": {"type": "string"},
+    "license_verified": {"type": "boolean"},
+    "redistributable": {"type": "string", "enum": ["Y", "N"]},
+    "url": {"type": "string"},
+    "download_url": {"type": "string"},
+    "status": {"type": "string"}
+  }
+}

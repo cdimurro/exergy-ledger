@@ -1,0 +1,21 @@
+{
+  "schema_version": "0.2",
+  "adapter_id": "energy-institute-srwe-v1",
+  "source_id": "SRC-EI",
+  "license": "Proprietary-Energy-Institute",
+  "redistributable": "N",
+  "notice": "No Energy Institute numbers are distributed with exergy-ledger. Provide your own licensed CSV/XLSX export locally. Substitution-method primary energy rows are flagged primary_equivalence_method='substitution' and barred from receiving fx under V18.",
+  "column_map": {
+    "geo_code": ["ISO3166_alpha3", "ISO3", "Country"],
+    "year": ["Year", "YEAR"],
+    "variable": ["Var", "Variable", "Metric"],
+    "value": ["Value", "VALUE", "value"],
+    "unit": ["Unit", "UNIT"]
+  },
+  "variable_rules": {
+    "primary_ej": {"stage": "primary", "stream_type": "fuel", "carrier": "fuel_unspecified", "primary_equivalence_method": "substitution", "unit": "EJ"},
+    "elect_twh": {"stage": "secondary", "stream_type": "electricity", "carrier": "electricity", "primary_equivalence_method": "not_applicable", "unit": "TWh_e"},
+    "gascons_ej": {"stage": "final", "stream_type": "fuel", "carrier": "natural_gas", "energy_basis": "HHV", "unit": "EJ_HHV_NG"},
+    "coalcons_ej": {"stage": "final", "stream_type": "fuel", "carrier": "coal", "energy_basis": "LHV", "unit": "EJ_LHV_coal"}
+  }
+}

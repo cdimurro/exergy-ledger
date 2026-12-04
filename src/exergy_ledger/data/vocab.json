@@ -1,0 +1,143 @@
+{
+  "spec_version": "0.2",
+  "carrier_registry_version": "0.3",
+  "canonical_t0_c": 20.0,
+  "chemical_reference_c": 25.0,
+  "second_law_tolerance": 0.005,
+  "stage": {
+    "primary": {"order": 1, "label": "Primary", "definition": "Resource energy before conversion."},
+    "secondary": {"order": 2, "label": "Secondary", "definition": "Carriers produced by transformation."},
+    "final": {"order": 3, "label": "Final", "definition": "Energy delivered to the end user."},
+    "useful": {"order": 4, "label": "Useful", "definition": "Energy leaving the end-use conversion device."},
+    "applied": {"order": 5, "label": "Applied", "definition": "Energy and/or exergy transferred into the service or process; energy_value is nullable when only applied exergy is physically defined."}
+  },
+  "evidence_class": ["Reported", "Derived", "Bounded"],
+  "stream_type": [
+    "heat", "cooling", "fuel", "electricity", "mechanical", "solar",
+    "radiation", "fluid", "humid_air", "nuclear", "electromagnetic_field",
+    "separation", "plasma", "custom"
+  ],
+  "carrier": {
+    "electricity": {"suffix": "_e", "stream_type": "electricity"},
+    "mechanical_work": {"suffix": "_m", "stream_type": "mechanical"},
+    "heat_unspecified": {"suffix": "_th", "stream_type": "heat"},
+    "hot_water": {"suffix": "_th", "stream_type": "heat"},
+    "steam": {"suffix": "_th", "stream_type": "heat"},
+    "district_heat": {"suffix": "_th", "stream_type": "heat"},
+    "chilled_water": {"suffix": "_cooling", "stream_type": "cooling"},
+    "solar_radiation": {"suffix": "_solar", "stream_type": "solar"},
+    "radiation_unspecified": {"suffix": "_rad", "stream_type": "radiation"},
+    "fuel_unspecified": {"suffix": "", "stream_type": "fuel"},
+    "methane": {"suffix": "_CH4", "stream_type": "fuel"},
+    "natural_gas": {"suffix": "_NG", "stream_type": "fuel"},
+    "hydrogen": {"suffix": "_H2", "stream_type": "fuel"},
+    "ammonia": {"suffix": "_NH3", "stream_type": "fuel"},
+    "methanol": {"suffix": "_CH3OH", "stream_type": "fuel"},
+    "diesel": {"suffix": "_diesel", "stream_type": "fuel"},
+    "gasoline": {"suffix": "_gasoline", "stream_type": "fuel"},
+    "crude_oil": {"suffix": "_crude", "stream_type": "fuel"},
+    "coal": {"suffix": "_coal", "stream_type": "fuel"},
+    "biomass": {"suffix": "_biomass", "stream_type": "fuel"},
+    "biogas": {"suffix": "_biogas", "stream_type": "fuel"},
+    "nuclear_fission": {"suffix": "_fission", "stream_type": "nuclear"},
+    "separation_work": {"suffix": "_ex", "stream_type": "separation"}
+  },
+  "energy_basis": ["HHV", "LHV", "NA"],
+  "primary_equivalence_method": [
+    "physical_energy_content",
+    "direct_equivalent",
+    "substitution",
+    "not_applicable"
+  ],
+  "device_type": [
+    "boiler", "furnace_kiln", "heat_pump", "chiller", "chp",
+    "electric_resistance", "electric_motor", "power_plant", "pv_array",
+    "separator", "direct_use", "other"
+  ],
+  "end_use": [
+    "space_heating", "water_heating", "process_heat", "cooling_refrigeration",
+    "mechanical_drive", "lighting_electronics", "transport", "feedstock",
+    "power_generation", "separation", "other"
+  ],
+  "phase": ["liquid", "vapor", "two_phase", "gas", "solid"],
+  "temperature_basis": [
+    "measured", "setpoint", "nameplate", "physics_derived",
+    "bin_bounds", "dictionary_range", "not_stated"
+  ],
+  "boundary_type": [
+    "global", "regional_aggregate", "national", "subnational",
+    "sector_aggregate", "site_gate", "meter", "device_inlet",
+    "device_outlet", "process_interface", "other"
+  ],
+  "operating_basis": [
+    "annual_average", "measured_interval", "design_rated",
+    "nameplate", "modeled_by_source", "reference_physical"
+  ],
+  "exergy_method_id": [
+    "electricity.work_equivalent.v1",
+    "mechanical.work_equivalent.v1",
+    "thermal.carnot.constant_temperature.v1",
+    "thermal.phase_change.constant_temperature.v1",
+    "thermal.sensible.integrated.v1",
+    "cooling.minimum_work.constant_temperature.v1",
+    "fuel.reference_factor.v1",
+    "chemical.ratio.declared_basis.v1",
+    "solar.petela.v1",
+    "radiation.petela.blackbody.v1",
+    "applied.exergy_only.v1",
+    "not_computed.f0.v1",
+    "not_computed.substitution.v1",
+    "other.documented.v1"
+  ],
+  "exergy_method_v01_aliases": {
+    "electricity_unity": "electricity.work_equivalent.v1",
+    "mechanical_unity": "mechanical.work_equivalent.v1",
+    "carnot_isothermal": "thermal.carnot.constant_temperature.v1",
+    "sensible_logmean": "thermal.sensible.integrated.v1",
+    "cold_carnot": "cooling.minimum_work.constant_temperature.v1",
+    "fuel_chemical_lookup": "fuel.reference_factor.v1",
+    "radiation_lookup": "solar.petela.v1",
+    "other_documented": "other.documented.v1"
+  },
+  "fidelity_tier": ["F0", "F1", "F2", "F3", "F4"],
+  "geo_scheme": [
+    "ISO3166-1-a3", "ISO3166-2", "NUTS", "FIPS", "eGRID", "reference", "custom"
+  ],
+  "sector_scheme": ["ISIC4", "NAICS", "NACE2", "JRC-IDEES", "custom"],
+  "redistributable": ["Y", "N"],
+  "data_quality_flag": [
+    "ok", "reference_calculation", "source_estimate", "incomplete", "conflict", "example"
+  ],
+  "qa_status": ["unchecked", "pass", "warn", "fail"],
+  "unit_to_mwh": {
+    "Wh": 1e-6,
+    "kWh": 0.001,
+    "MWh": 1.0,
+    "GWh": 1000.0,
+    "TWh": 1000000.0,
+    "MJ": 0.0002777777777777778,
+    "GJ": 0.2777777777777778,
+    "TJ": 277.77777777777777,
+    "PJ": 277777.77777777775,
+    "EJ": 277777777.7777778,
+    "MMBtu": 0.2930710701722222,
+    "TBtu": 293071.0701722222,
+    "toe": 11.63,
+    "ktoe": 11630.0,
+    "Mtoe": 11630000.0
+  },
+  "isic4_industry_heat_eu_crosswalk": {
+    "Primary Steel (TWh)": {"isic4": "2410", "label": "Manufacture of basic iron and steel (primary route)"},
+    "Secondary Steel (TWh)": {"isic4": "2410", "label": "Manufacture of basic iron and steel (secondary EAF route)"},
+    "Chemicals (TWh)": {"isic4": "20", "label": "Manufacture of chemicals and chemical products"},
+    "Cement (TWh)": {"isic4": "2394", "label": "Manufacture of cement, lime and plaster"},
+    "Pulp and Paper (TWh)": {"isic4": "17", "label": "Manufacture of paper and paper products"},
+    "Food, Beverages and Tobacco (TWh)": {"isic4": "10-12", "label": "Manufacture of food products, beverages and tobacco"},
+    "Transport Equipment (TWh)": {"isic4": "29-30", "label": "Manufacture of motor vehicles and other transport equipment"},
+    "Machinery and Equipment (TWh)": {"isic4": "28", "label": "Manufacture of machinery and equipment n.e.c."},
+    "Textiles and Leather (TWh)": {"isic4": "13-15", "label": "Manufacture of textiles, wearing apparel and leather"},
+    "Wood and Wood Products (TWh)": {"isic4": "16", "label": "Manufacture of wood and products of wood and cork"},
+    "Non-ferrous Metals (TWh)": {"isic4": "2420", "label": "Manufacture of basic precious and other non-ferrous metals"},
+    "Ceramics and Glass (TWh)": {"isic4": "231-239", "label": "Manufacture of glass, refractory and ceramic products"}
+  }
+}

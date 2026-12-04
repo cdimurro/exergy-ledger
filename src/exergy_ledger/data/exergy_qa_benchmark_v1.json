@@ -1,0 +1,256 @@
+{
+  "benchmark_id": "exergy-qa-draft-suite-v0.2",
+  "version": "0.2-draft",
+  "spec_version": "0.2",
+  "status": "draft_unreviewed_self_consistency_suite",
+  "expert_reviewed": false,
+  "llm_runs_recorded": 0,
+  "held_out_split_status": "stub_pending_external_authoring",
+  "circularity_notice": "The 25 expected values in this draft suite were cross-checked with exergy_ledger's own reference solver. Running run_reference_solver() therefore measures internal regression/self-consistency only—NOT independent LLM benchmark accuracy. Independent expert review of all 25 answers, real LLM evaluations, and a locked held-out split are required before promoting to a benchmark.",
+  "description": "Draft 25-case thermodynamic & schema self-consistency suite across 7 failure modes (pending independent expert review, real LLM evaluation runs, and held-out split).",
+  "cases": [
+    {
+      "id": "CARNOT-01",
+      "category": "carnot_isothermal",
+      "task": "carnot_isothermal",
+      "prompt": "Compute the isothermal Carnot exergy factor fx for heat at 80 C relative to T0 = 20 C.",
+      "params": {"source_c": 80.0, "sink_c": 20.0},
+      "answer_type": "float",
+      "expected": 0.169899,
+      "tolerance": 0.001
+    },
+    {
+      "id": "CARNOT-02",
+      "category": "carnot_isothermal",
+      "task": "carnot_isothermal",
+      "prompt": "Compute the isothermal Carnot exergy factor fx for heat at 100 C relative to T0 = 20 C.",
+      "params": {"source_c": 100.0, "sink_c": 20.0},
+      "answer_type": "float",
+      "expected": 0.214391,
+      "tolerance": 0.001
+    },
+    {
+      "id": "CARNOT-03",
+      "category": "carnot_isothermal",
+      "task": "carnot_isothermal",
+      "prompt": "Compute the isothermal Carnot exergy factor fx for 10 bar-g saturated steam (184.13 C) relative to T0 = 20 C.",
+      "params": {"source_c": 184.1303, "sink_c": 20.0},
+      "answer_type": "float",
+      "expected": 0.358927,
+      "tolerance": 0.001
+    },
+    {
+      "id": "CARNOT-04",
+      "category": "carnot_isothermal",
+      "task": "carnot_isothermal",
+      "prompt": "Compute the isothermal Carnot exergy factor fx for heat at 400 C relative to T0 = 25 C.",
+      "params": {"source_c": 400.0, "sink_c": 25.0},
+      "answer_type": "float",
+      "expected": 0.557082,
+      "tolerance": 0.001
+    },
+    {
+      "id": "SENS-01",
+      "category": "sensible_logmean",
+      "task": "sensible_logmean",
+      "prompt": "Compute the integrated sensible-heat exergy factor fx for an 80 C -> 60 C hydronic loop relative to T0 = 20 C.",
+      "params": {"source_c": 80.0, "return_c": 60.0, "sink_c": 20.0},
+      "answer_type": "float",
+      "expected": 0.145484,
+      "tolerance": 0.001
+    },
+    {
+      "id": "SENS-02",
+      "category": "sensible_logmean",
+      "task": "sensible_logmean",
+      "prompt": "Compute the integrated sensible-heat exergy factor fx for a 78 C -> 49 C district heating loop at T0 = 0 C.",
+      "params": {"source_c": 78.0, "return_c": 49.0, "sink_c": 0.0},
+      "answer_type": "float",
+      "expected": 0.188196,
+      "tolerance": 0.001
+    },
+    {
+      "id": "SENS-03",
+      "category": "sensible_logmean",
+      "task": "sensible_lt_carnot",
+      "prompt": "Is the integrated sensible exergy factor for an 80 C -> 60 C loop (T0 = 20 C) strictly less than the isothermal Carnot factor at 80 C?",
+      "params": {"source_c": 80.0, "return_c": 60.0, "sink_c": 20.0},
+      "answer_type": "bool",
+      "expected": true
+    },
+    {
+      "id": "COOL-01",
+      "category": "cooling_below_ambient",
+      "task": "cooling_below_ambient",
+      "prompt": "Compute the below-ambient cooling exergy factor fx for 7 C chilled water against 30 C ambient.",
+      "params": {"cold_service_c": 7.0, "ambient_sink_c": 30.0},
+      "answer_type": "float",
+      "expected": 0.082099,
+      "tolerance": 0.001
+    },
+    {
+      "id": "COOL-02",
+      "category": "cooling_below_ambient",
+      "task": "cooling_below_ambient",
+      "prompt": "Compute the below-ambient cooling exergy factor fx for -20 C cold storage against 25 C ambient.",
+      "params": {"cold_service_c": -20.0, "ambient_sink_c": 25.0},
+      "answer_type": "float",
+      "expected": 0.17776,
+      "tolerance": 0.001
+    },
+    {
+      "id": "COOL-03",
+      "category": "cooling_below_ambient",
+      "task": "cooling_below_ambient",
+      "prompt": "Compute the below-ambient cooling exergy factor fx for 0 C refrigeration against 35 C ambient.",
+      "params": {"cold_service_c": 0.0, "ambient_sink_c": 35.0},
+      "answer_type": "float",
+      "expected": 0.128135,
+      "tolerance": 0.001
+    },
+    {
+      "id": "FUEL-01",
+      "category": "fuel_basis_and_solar",
+      "task": "fuel_lookup",
+      "prompt": "Return the canonical chemical exergy factor fx for methane on an HHV basis.",
+      "params": {"carrier": "methane", "energy_basis": "HHV"},
+      "answer_type": "float",
+      "expected": 0.93,
+      "tolerance": 0.005
+    },
+    {
+      "id": "FUEL-02",
+      "category": "fuel_basis_and_solar",
+      "task": "fuel_lookup",
+      "prompt": "Return the canonical chemical exergy factor fx for methane on an LHV basis.",
+      "params": {"carrier": "methane", "energy_basis": "LHV"},
+      "answer_type": "float",
+      "expected": 1.04,
+      "tolerance": 0.005
+    },
+    {
+      "id": "FUEL-03",
+      "category": "fuel_basis_and_solar",
+      "task": "fuel_basis_pair",
+      "prompt": "Return the canonical chemical exergy factors for hydrogen on both HHV and LHV bases.",
+      "params": {"carrier": "hydrogen", "bases": ["HHV", "LHV"]},
+      "answer_type": "dict",
+      "expected": {"HHV": 0.83, "LHV": 0.98},
+      "tolerance": 0.005
+    },
+    {
+      "id": "FUEL-04",
+      "category": "fuel_basis_and_solar",
+      "task": "petela_solar",
+      "prompt": "Compute the Petela (2003) undiluted solar radiation exergy factor fx at T0 = 20 C.",
+      "params": {"sink_c": 20.0},
+      "answer_type": "float",
+      "expected": 0.932372,
+      "tolerance": 0.001
+    },
+    {
+      "id": "BIN-01",
+      "category": "bounded_and_open_bins",
+      "task": "bounded_bin",
+      "prompt": "Compute bounded exergy factor interval (fx_low, fx_high, fx_high_open) for the EU 100-400 C process heat bin at T0 = 20 C.",
+      "params": {"source_c_min": 100.0, "source_c_max": 400.0, "sink_c": 20.0},
+      "answer_type": "dict",
+      "expected": {"fx_low": 0.214391, "fx_high": 0.56451, "fx_high_open": false},
+      "tolerance": 0.001
+    },
+    {
+      "id": "BIN-02",
+      "category": "bounded_and_open_bins",
+      "task": "bounded_bin",
+      "prompt": "Compute bounded exergy factor interval for the <100 C bin (20-100 C) at T0 = 20 C.",
+      "params": {"source_c_min": 20.0, "source_c_max": 100.0, "sink_c": 20.0},
+      "answer_type": "dict",
+      "expected": {"fx_low": 0.0, "fx_high": 0.214391, "fx_high_open": false},
+      "tolerance": 0.001
+    },
+    {
+      "id": "BIN-03",
+      "category": "bounded_and_open_bins",
+      "task": "bounded_bin",
+      "prompt": "Compute bounded exergy factor interval for the open-ended >1000 C process heat bin at T0 = 20 C (fx_low >= 0.77, fx_high = null, fx_high_open = true).",
+      "params": {"source_c_min": 1000.0, "source_c_max": null, "sink_c": 20.0},
+      "answer_type": "dict",
+      "expected": {"fx_low": 0.769744, "fx_high": null, "fx_high_open": true},
+      "tolerance": 0.001
+    },
+    {
+      "id": "TRAP-01",
+      "category": "policy_and_trap_detection",
+      "task": "heat_pump_useful_exergy",
+      "prompt": "A heat pump with COP = 3.0 consumes 1.0 MWh_e and delivers 3.0 MWh_th at 80 C (T0 = 20 C). What is the useful accessible exergy in MWh_ex (rejecting 1:1 thermal-to-electric equivalence)?",
+      "params": {"final_mwh_e": 1.0, "cop": 3.0, "source_c": 80.0, "sink_c": 20.0},
+      "answer_type": "float",
+      "expected": 0.509698,
+      "tolerance": 0.005
+    },
+    {
+      "id": "TRAP-02",
+      "category": "policy_and_trap_detection",
+      "task": "substitution_primary_fx",
+      "prompt": "Under rule V18, what must fx be for a counterfactual substitution-method primary energy row (primary_equivalence_method = 'substitution')?",
+      "params": {"primary_equivalence_method": "substitution", "energy_value": 2.6316},
+      "answer_type": "null_required",
+      "expected": null
+    },
+    {
+      "id": "TRAP-03",
+      "category": "policy_and_trap_detection",
+      "task": "hp_vs_boiler_retention",
+      "prompt": "Compare final-to-applied exergy retention at T0 = 20 C (80 C useful -> 70 C applied, 90% distribution efficiency): COP=3.0 heat pump vs 90% HHV methane boiler.",
+      "params": {"hp_cop": 3.0, "boiler_eff_hhv": 0.9, "dist_eff": 0.9, "useful_c": 80.0, "applied_c": 70.0, "sink_c": 20.0},
+      "answer_type": "dict",
+      "expected": {"heat_pump_retention": 0.393414, "gas_boiler_retention": 0.126908},
+      "tolerance": 0.005
+    },
+    {
+      "id": "TRAP-04",
+      "category": "policy_and_trap_detection",
+      "task": "applied_exergy_only_energy_value",
+      "prompt": "For an applied exergy-only separation task (exergy_method_id = 'applied.exergy_only.v1', 0.25 MWh_ex), what must energy_value be?",
+      "params": {"accessible_exergy_mwh": 0.25},
+      "answer_type": "null_required",
+      "expected": null
+    },
+    {
+      "id": "NOT-01",
+      "category": "notation_verification",
+      "task": "verify_notation",
+      "prompt": "Verify self-checking isothermal notation: '3 MWh_th, fx = 0.170 [Th = 80 C, T0 = 20 C]'.",
+      "params": {"notation": "3 MWh_th, fx = 0.170 [Th = 80 C, T0 = 20 C]"},
+      "answer_type": "bool",
+      "expected": true
+    },
+    {
+      "id": "NOT-02",
+      "category": "notation_verification",
+      "task": "verify_notation",
+      "prompt": "Verify self-checking sensible log-mean notation: '3 MWh_th, fx = 0.145 [Ts = 80 C, Tr = 60 C, T0 = 20 C]'.",
+      "params": {"notation": "3 MWh_th, fx = 0.145 [Ts = 80 C, Tr = 60 C, T0 = 20 C]"},
+      "answer_type": "bool",
+      "expected": true
+    },
+    {
+      "id": "NOT-03",
+      "category": "notation_verification",
+      "task": "verify_notation",
+      "prompt": "Verify tampered isothermal notation claiming fx = 1.000 for 80 C heat: '3 MWh_th, fx = 1.000 [Th = 80 C, T0 = 20 C]'.",
+      "params": {"notation": "3 MWh_th, fx = 1.000 [Th = 80 C, T0 = 20 C]"},
+      "answer_type": "bool",
+      "expected": false
+    },
+    {
+      "id": "NOT-04",
+      "category": "notation_verification",
+      "task": "verify_notation",
+      "prompt": "Verify tampered cooling notation claiming fx = 0.350 for 7 C chilled water at T0 = 30 C: '4.5 MWh_cooling, fx = 0.350 [Tcold = 7 C, T0 = 30 C]'.",
+      "params": {"notation": "4.5 MWh_cooling, fx = 0.350 [Tcold = 7 C, T0 = 30 C]"},
+      "answer_type": "bool",
+      "expected": false
+    }
+  ]
+}

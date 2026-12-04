@@ -1,0 +1,77 @@
+# ---------------------------------------------------------------------------
+# Hardened ignore rules (Wave 1 / m1-2).
+# Keeps secrets, local databases, backups, logs, virtualenvs and large
+# generated artifacts out of git. Reviewed before the initial commit.
+# ---------------------------------------------------------------------------
+
+# Secrets and local environment files. Every .env* path is treated as
+# secret-bearing, including .env.example, so none of them are committed.
+.env
+.env.*
+.env*
+
+# Local databases plus their SQLite WAL / SHM sidecars
+*.db
+*.db-*
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Backups, dump files and git bundle snapshots
+*.bak
+*.bak-*
+*.bak_*
+*.bundle
+*.dump
+
+# Logs
+*.log
+
+# Python virtualenvs and caches
+.venv/
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Published / raw data artifacts (large, regenerable, and partly
+# non-redistributable publisher data — never commit them)
+data/raw/*.csv
+data/raw/*.xlsx
+data/raw/*.zip
+data/raw/*.parquet
+data/published/*.sqlite
+data/published/*.sqlite3
+data/published/*.csv
+data/published/*.jsonl
+data/published/*.xlsx
+data/published/*.parquet
+data/restricted/
+tmp/
+
+# JS / TS dependencies and build outputs
+node_modules/
+.next/
+.turbo/
+out/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

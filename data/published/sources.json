@@ -1,0 +1,238 @@
+[
+  {
+    "source_id": "SRC-REF-PHYSICS",
+    "name": "Exergy Ledger Deterministic Physical Reference Chains",
+    "publisher": "Exergy Lab (cross-checked against quantity-and-quality 0.13.3 and CoolProp IAPWS-95)",
+    "geography": "Reference (non-geographic)",
+    "vintage": "v0.2 (2026-12-01)",
+    "description": "Exact deterministic thermodynamic reference chains and textbook calculations (not empirical statistics; not up for interpretation). Covers heat pumps, boilers, saturated steam, sensible cooling streams, chillers, Petela solar, high-temperature furnaces, exergy-only applied separation work, and substitution-method guard demonstrations.",
+    "stages": [
+      "primary",
+      "secondary",
+      "final",
+      "useful",
+      "applied"
+    ],
+    "temperature_detail": "Exact physical state variables and IAPWS-95 saturation states",
+    "expected_evidence_class": "Derived",
+    "license": "CC0-1.0",
+    "license_verified": true,
+    "redistributable": "Y",
+    "url": "https://github.com/cdimurro/quantity-and-quality",
+    "status": "ingested_live"
+  },
+  {
+    "source_id": "SRC-IHEU",
+    "name": "IndustryHeat-EU: Harmonized Dataset of Industrial Final and Useful Energy Demand by Temperature Level for EU27 and Member States",
+    "publisher": "Gjorgievski et al. via Zenodo (derived from European Commission JRC-IDEES 2021)",
+    "geography": "EU27 and 27 Member States",
+    "vintage": "v1.0.0 (2025-10-22; reference year 2021)",
+    "description": "Final energy consumption and useful energy demand in TWh across 12 industrial subsectors and 7 demand/temperature bands (<100 C, 100-400 C, 400-1000 C, >1000 C, steam, electricity thermal, electricity other).",
+    "stages": [
+      "final",
+      "useful"
+    ],
+    "temperature_detail": "Four process-heat temperature bins plus steam and electricity categories",
+    "expected_evidence_class": "Bounded",
+    "license": "CC-BY-4.0",
+    "license_verified": true,
+    "redistributable": "Y",
+    "url": "https://doi.org/10.5281/zenodo.17414346",
+    "download_url": "https://zenodo.org/api/records/17414346/files/industry_heat_eu.zip/content",
+    "status": "ingested_live"
+  },
+  {
+    "source_id": "SRC-EMBER",
+    "name": "Ember Yearly Electricity Data (Global Release)",
+    "publisher": "Ember Energy Research CIC",
+    "geography": "Global (215+ countries and regional aggregates)",
+    "vintage": "2000-2025 rolling release",
+    "description": "Annual country-level electricity generation, demand, capacity, and power-sector GHG emissions and intensity.",
+    "stages": [
+      "secondary",
+      "final"
+    ],
+    "temperature_detail": "Not applicable (electricity fx = 1.0)",
+    "expected_evidence_class": "Reported",
+    "license": "CC-BY-4.0",
+    "license_verified": true,
+    "redistributable": "Y",
+    "url": "https://ember-energy.org/data/yearly-electricity-data/",
+    "download_url": "https://files.ember-energy.org/public-downloads/generation/outputs/release_generation_yearly_global.csv",
+    "status": "ingested_live"
+  },
+  {
+    "source_id": "SRC-EGRID",
+    "name": "EPA eGRID 2023 Summary Tables (Revision 2)",
+    "publisher": "U.S. Environmental Protection Agency",
+    "geography": "United States (National, 27 eGRID subregions, 50 states + DC/PR)",
+    "vintage": "2023 Rev 2 (2025-06-12)",
+    "description": "Net electricity generation (MWh), nameplate capacity, generation resource mix, and total/non-baseload CO2e, NOx, and SO2 emission rates.",
+    "stages": [
+      "secondary"
+    ],
+    "temperature_detail": "Not applicable (electricity fx = 1.0)",
+    "expected_evidence_class": "Reported",
+    "license": "US-Gov-Public-Domain",
+    "license_verified": true,
+    "redistributable": "Y",
+    "url": "https://www.epa.gov/egrid/summary-data",
+    "download_url": "https://www.epa.gov/system/files/documents/2025-06/summary_tables_rev2.xlsx",
+    "status": "ingested_live"
+  },
+  {
+    "source_id": "SRC-EUROSTAT",
+    "name": "Eurostat Complete Energy Balances (nrg_bal_c)",
+    "publisher": "Eurostat (European Commission)",
+    "geography": "EU27 and 38 European countries",
+    "vintage": "2022-2024 SDMX 2.1 release",
+    "description": "Primary (GIC), transformation/energy-sector, and sectoral final energy consumption in ktoe (NCV/LHV basis) across electricity, natural gas, coal, oil, derived heat, and renewables.",
+    "stages": [
+      "primary",
+      "secondary",
+      "final"
+    ],
+    "temperature_detail": "Carriers at F1 (electricity & LHV fuels); derived heat H8000 explicitly tracked at F0 for the Blindness Index",
+    "expected_evidence_class": "Reported",
+    "license": "CC-BY-4.0",
+    "license_verified": true,
+    "redistributable": "Y",
+    "url": "https://ec.europa.eu/eurostat/databrowser/view/nrg_bal_c/default/table",
+    "download_url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/nrg_bal_c/A.FC_E+FC_IND_E+FC_OTH_HH_E+FC_OTH_CP_E+FC_TRA_E+GIC+NRG_E.E7000+G3000+C0000X0350-0370+O4000XBIO+H8000+RA000+S2000.KTOE.?format=SDMX-CSV&startPeriod=2022",
+    "status": "ingested_live"
+  },
+  {
+    "source_id": "SRC-EIA-SEDS",
+    "name": "US EIA State Energy Data System (SEDS)",
+    "publisher": "U.S. Energy Information Administration",
+    "geography": "United States (National + 50 States + DC)",
+    "vintage": "1960-2024 release (2022-2024 default build)",
+    "description": "State-level industrial, commercial, and residential electricity, natural gas (HHV), coal, and distillate consumption in Billion Btu.",
+    "stages": [
+      "final"
+    ],
+    "temperature_detail": "Electricity and HHV natural gas at F1; coal/distillate HHV gaps tracked at F0",
+    "expected_evidence_class": "Reported",
+    "license": "US-Gov-Public-Domain",
+    "license_verified": true,
+    "redistributable": "Y",
+    "url": "https://www.eia.gov/state/seds/",
+    "download_url": "https://www.eia.gov/state/seds/sep_use/total/csv/use_all_btu.csv",
+    "status": "ingested_live"
+  },
+  {
+    "source_id": "SRC-DOE-ITAC",
+    "name": "US DOE Industrial Training and Assessment Centers (ITAC/IAC) Database",
+    "publisher": "U.S. Department of Energy / Rutgers University",
+    "geography": "United States (Facility-level across 50 States, NAICS)",
+    "vintage": "2026-12-01 release (23,100 assessments; FY>=2020 default build)",
+    "description": "Real metered facility-level annual electricity (kWh), natural gas (MMBtu HHV), and other industrial fuel usage across US small and medium manufacturers.",
+    "stages": [
+      "final"
+    ],
+    "temperature_detail": "Metered facility F2 carrier energy (electricity & natural gas HHV) plus F0 other fuels",
+    "expected_evidence_class": "Reported",
+    "license": "US-Gov-Public-Domain",
+    "license_verified": true,
+    "redistributable": "Y",
+    "url": "https://itac.university/download",
+    "download_url": "https://itac.university/storage/ITAC_Database.zip",
+    "status": "ingested_live"
+  },
+  {
+    "source_id": "SRC-XAI4HEAT",
+    "name": "XAI4HEAT SCADA Dataset 2024",
+    "publisher": "Cvetkovic, Zdravkovic & Ignjatovic via Mendeley Data",
+    "geography": "Nis, Serbia (5 residential district-heating substations)",
+    "vintage": "v1 (2024-11-01)",
+    "description": "Hourly SCADA district-heating supply/return temperatures (primary and secondary), heat delivered, and outdoor ambient temperature for F3 sensible-heat exergy calculations.",
+    "stages": [
+      "final",
+      "useful"
+    ],
+    "temperature_detail": "Synchronized measured supply, return, and outdoor temperatures (F3)",
+    "expected_evidence_class": "Reported",
+    "license": "CC-BY-4.0",
+    "license_verified": true,
+    "redistributable": "Y",
+    "url": "https://doi.org/10.17632/2mwc6x6kwb.1",
+    "status": "local_loader_ready"
+  },
+  {
+    "source_id": "SRC-HEAPO",
+    "name": "HEAPO: Open Dataset for Heat Pump Optimization",
+    "publisher": "Brudermueller et al. (ETH Zurich / University of St. Gallen) via Zenodo",
+    "geography": "Canton of Zurich, Switzerland (1,408 households)",
+    "vintage": "v1 (2025-03-21)",
+    "description": "15-minute and daily heat-pump smart electricity meter data plus 410 on-site consultant inspection protocols and 8 weather stations.",
+    "stages": [
+      "final"
+    ],
+    "temperature_detail": "Ambient weather stations plus inspection metadata",
+    "expected_evidence_class": "Reported",
+    "license": "CC-BY-4.0",
+    "license_verified": true,
+    "redistributable": "Y",
+    "url": "https://doi.org/10.5281/zenodo.15056919",
+    "download_url": "https://zenodo.org/api/records/15056919/files/heapo_data.zip/content",
+    "status": "local_loader_ready"
+  },
+  {
+    "source_id": "SRC-NREL-THERM",
+    "name": "Manufacturing Thermal Energy Use in 2014",
+    "publisher": "McMillan, C. / National Renewable Energy Laboratory (NLR/OSTI 1570008)",
+    "geography": "United States (county and NAICS manufacturing resolution)",
+    "vintage": "2014 (published 2019; updated 2025)",
+    "description": "Estimated fuel combustion for process heating, boilers, and CHP by end use, temperature range, county FIPS, and facility employment size class.",
+    "stages": [
+      "final",
+      "useful"
+    ],
+    "temperature_detail": "Temperature range bins by end use and NAICS",
+    "expected_evidence_class": "Bounded",
+    "license": "CC-BY-4.0",
+    "license_verified": false,
+    "redistributable": "Y",
+    "url": "https://www.osti.gov/dataexplorer/biblio/dataset/1570008",
+    "status": "local_loader_ready"
+  },
+  {
+    "source_id": "SRC-IEA",
+    "name": "IEA Extended World Energy Balances",
+    "publisher": "International Energy Agency",
+    "geography": "Global",
+    "vintage": "Annual (user-supplied licensed export)",
+    "description": "Primary, secondary, and final energy balances by carrier and sector. Proprietary data are NOT distributed; adapter maps local user-licensed exports with redistributable=N.",
+    "stages": [
+      "primary",
+      "secondary",
+      "final"
+    ],
+    "temperature_detail": "None",
+    "expected_evidence_class": "Reported",
+    "license": "Proprietary-IEA",
+    "license_verified": true,
+    "redistributable": "N",
+    "url": "https://www.iea.org/data-and-statistics",
+    "status": "adapter_only"
+  },
+  {
+    "source_id": "SRC-EI",
+    "name": "Energy Institute Statistical Review of World Energy",
+    "publisher": "Energy Institute",
+    "geography": "Global",
+    "vintage": "Annual (user-supplied licensed export)",
+    "description": "Primary energy supply and consumption statistics (note substitution equivalence conventions). Proprietary data are NOT distributed; adapter maps local user-licensed exports with redistributable=N.",
+    "stages": [
+      "primary",
+      "secondary"
+    ],
+    "temperature_detail": "None",
+    "expected_evidence_class": "Reported",
+    "license": "Proprietary-Energy-Institute",
+    "license_verified": true,
+    "redistributable": "N",
+    "url": "https://www.energyinst.org/statistical-review",
+    "status": "adapter_only"
+  }
+]

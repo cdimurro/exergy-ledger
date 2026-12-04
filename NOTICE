@@ -1,0 +1,24 @@
+Exergy Ledger
+Copyright 2026 Christopher DiMurro / Exergy Lab
+
+This project includes software licensed under the Apache License, Version 2.0,
+and open-licensed energy data compiled with per-row attribution:
+
+1. IndustryHeat-EU v1.0.0 (CC-BY-4.0)
+   Gjorgievski, V.Z., Cundeva, S., Markovska, N., & Duic, N. (2025).
+   IndustryHeat-EU: Harmonized Dataset of Industrial Final and Useful Energy
+   Demand by Temperature Level for EU27 and Member States (v1.0.0). Zenodo.
+   https://doi.org/10.5281/zenodo.17414346
+   Derived from European Commission JRC-IDEES 2021.
+
+2. Ember Yearly Electricity Data (CC-BY-4.0)
+   Ember Energy Research CIC.
+   https://ember-energy.org/data/yearly-electricity-data/
+
+3. U.S. EPA eGRID 2023 Summary Tables, Revision 2 (U.S. Government Public Data)
+   U.S. Environmental Protection Agency.
+   https://www.epa.gov/egrid/summary-data
+
+4. Proprietary datasets (IEA Energy Balances, Energy Institute Statistical Review)
+   are NOT distributed with this repository. Only schema-mapping adapters are
+   provided for local, user-licensed files.

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/cdimurro/exergy-ledger/main/schemas/physical_state_pack_v0.2.schema.json",
+  "title": "Exergy Ledger Physical State Pack (v0.2)",
+  "description": "Federated community contribution bundle upgrading F0 Exergy Blindness Index gaps to F1/F2/F3 physical-state records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pack_id",
+    "spec_version",
+    "title",
+    "contributor",
+    "license",
+    "redistributable",
+    "source_citation",
+    "records"
+  ],
+  "properties": {
+    "pack_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$"
+    },
+    "spec_version": {
+      "type": "string",
+      "const": "0.2"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 5
+    },
+    "contributor": {
+      "type": "string",
+      "minLength": 2
+    },
+    "license": {
+      "type": "string",
+      "minLength": 2
+    },
+    "redistributable": {
+      "type": "string",
+      "enum": ["Y", "N"]
+    },
+    "source_citation": {
+      "type": "string",
+      "minLength": 5
+    },
+    "target_f0_gaps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "notes": {
+      "type": ["string", "null"]
+    },
+    "records": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object"
+      }
+    }
+  }
+}

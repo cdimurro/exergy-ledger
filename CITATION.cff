@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+title: "Exergy Ledger: Open Physical-State Energy Quality Database"
+message: "If you use Exergy Ledger, please cite this software and the upstream open datasets listed in DATA_CARD.md."
+type: dataset
+authors:
+  - family-names: "DiMurro"
+    given-names: "Christopher"
+repository-code: "https://github.com/cdimurro/exergy-ledger"
+license: "Apache-2.0"
+version: "0.2.0"
+date-released: "2026-12-01"
+keywords:
+  - exergy
+  - thermodynamics
+  - energy-quality
+  - industrial-heat
+  - energy-statistics
+  - second-law
+references:
+  - type: software
+    title: "quantity-and-quality"
+    authors:
+      - family-names: "DiMurro"
+        given-names: "Christopher"
+    repository-code: "https://github.com/cdimurro/quantity-and-quality"
+    version: "0.13.3"
+  - type: dataset
+    title: "IndustryHeat-EU v1.0.0"
+    doi: "10.5281/zenodo.17414346"
+    license: "CC-BY-4.0"

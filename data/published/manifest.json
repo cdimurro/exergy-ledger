@@ -1,0 +1,83 @@
+{
+  "spec_version": "0.2",
+  "generated_at_utc": "2026-12-02T03:41:32.136848+00:00",
+  "canonical_t0_c": 20.0,
+  "records_total": 18708,
+  "records_published": 18708,
+  "chains_count": 13209,
+  "sources_ingested": {
+    "SRC-REF-PHYSICS": 21,
+    "SRC-IHEU": 3180,
+    "SRC-EMBER": 2248,
+    "SRC-EGRID": 80,
+    "SRC-EUROSTAT": 4021,
+    "SRC-EIA-SEDS": 1215,
+    "SRC-DOE-ITAC": 7937,
+    "SRC-XAI4HEAT": 6
+  },
+  "by_stage": {
+    "final": 14863,
+    "useful": 1601,
+    "applied": 3,
+    "primary": 561,
+    "secondary": 1680
+  },
+  "by_fidelity_tier": {
+    "F2": 7153,
+    "F1": 7381,
+    "F0": 4168,
+    "F3": 6
+  },
+  "by_evidence_class": {
+    "Derived": 19,
+    "Bounded": 724,
+    "Reported": 17965
+  },
+  "by_qa_status": {
+    "pass": 18708
+  },
+  "verified_core_artifacts": [
+    "sqlite",
+    "csv",
+    "jsonl",
+    "chains_csv",
+    "parquet",
+    "excel",
+    "blindness_md",
+    "blindness_json",
+    "eu_heat_energy_vs_exergy_md",
+    "eu_heat_energy_vs_exergy_json",
+    "web_bundle",
+    "sources"
+  ],
+  "modeled_scenario_artifacts": [
+    "eu27_wedge_scenario_json",
+    "eu27_wedge_scenario_md",
+    "symbiosis_archetype_scenario_json"
+  ],
+  "validation_summary": {
+    "ok": true,
+    "passed": 18708,
+    "warned": 0,
+    "failed": 0,
+    "error_count": 0,
+    "warning_count": 0
+  },
+  "artifact_sha256": {
+    "sqlite": "f0cc0d3209f22a70b06e5a0b5d2952603f633a4fed65f74f42c9185e714b8cda",
+    "csv": "0e426d43c87a728431d6f4a5cd9120efcb513d2ed482b809da1f0e4117dfbd33",
+    "jsonl": "d6318c9bf8c2dd66216103a4ab1c68de7cd54c94e0afc78b971c01102e15bc74",
+    "chains_csv": "3ebcdbf08bc0af91ef445eefd4418d2bced4d6a7c79665c35c61bf65f4903a28",
+    "parquet": "758193028a3fea8e8a5fb4187cb7f4308e11052ecd0c6fdb1d6461c62ce53a3b",
+    "excel": "a875434883221cacf6bd0eb65b1286f265fb837ef881581846dbdb07398d3345",
+    "blindness_md": "be1d3d47841ddb490f4477017cef3c351fc53dd77dd0c010891c4844874f2234",
+    "blindness_json": "282949533300bb962dc26a7de9fc830a9542260fe64b5e5314b8bbc09426c3a9",
+    "eu_heat_energy_vs_exergy_md": "e10c4a237ba701e6e38484313aaf879475b435ad4d14ecb04ce4204211ca2a2e",
+    "eu_heat_energy_vs_exergy_json": "fd932698e3f0d3fc5ebccaa4d3e23e98d88f8a448a8b83bc2b3da2921a0909ff",
+    "eu27_wedge_scenario_md": "cb010851dd6898f0c514cdb3df951504d14bc8e44ab4ad8924f5748469a54527",
+    "eu27_wedge_scenario_json": "deeb09cc158e6bd07ae7c9829d9fd4709605be53fc8cc0e2d6033cf741a4245d",
+    "symbiosis_archetype_scenario_json": "0ff50b618a7c7d5b115b752f02e56e63310197265bc1285b58d11ccfe99ac737",
+    "web_bundle": "1e9fd579e2aaa53292b612c353a4a6cc3d3c9b7ebe6d1f7808d0f672977e72fc",
+    "sources": "39170f124c758bebdbe076a165366358361223ade6d71d5933b18f6eb668135d"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.2",
+  "adapter_id": "iea-world-energy-balances-v1",
+  "source_id": "SRC-IEA",
+  "license": "Proprietary-IEA",
+  "redistributable": "N",
+  "notice": "No IEA numbers are distributed with exergy-ledger. Provide your own licensed CSV/XLSX export locally. Output rows are forced to redistributable='N' and blocked from public release by V14.",
+  "column_map": {
+    "geo_code": ["COUNTRY", "ISO3", "Country"],
+    "year": ["TIME", "Year", "YEAR"],
+    "flow": ["FLOW", "Flow"],
+    "product": ["PRODUCT", "Product"],
+    "value": ["Value", "VALUE", "value"],
+    "unit": ["UNIT", "Unit"]
+  },
+  "flow_to_stage": {
+    "TES": "primary",
+    "TOTPRO": "primary",
+    "ELOUTPUT": "secondary",
+    "TFC": "final",
+    "TOTIND": "final",
+    "RESIDENT": "final",
+    "COMMPUB": "final"
+  },
+  "product_to_carrier": {
+    "ELECTR": {"stream_type": "electricity", "carrier": "electricity", "energy_basis": "NA", "suffix": "_e"},
+    "NATGAS": {"stream_type": "fuel", "carrier": "natural_gas", "energy_basis": "LHV", "suffix": "_LHV_NG"},
+    "COAL": {"stream_type": "fuel", "carrier": "coal", "energy_basis": "LHV", "suffix": "_LHV_coal"},
+    "OIL": {"stream_type": "fuel", "carrier": "crude_oil", "energy_basis": "LHV", "suffix": "_LHV_crude"},
+    "HEAT": {"stream_type": "heat", "carrier": "district_heat", "energy_basis": "NA", "suffix": "_th"}
+  }
+}
