@@ -6,8 +6,8 @@ Conventional energy statistics tell you how many megawatt-hours were produced or
 
 **Exergy Ledger** bridges that gap. It combines major public energy datasets with physical state metadata (temperature, pressure, phase, and fuel basis) and computes deterministic **exergy quality (`fx`)**, **accessible exergy (`MWh_ex`)**, and plain-language work equivalents across global, national, regional, industrial, and facility scales.
 
-> *Official Notation:* `1 MWh_th, fx = 0.170 [Th = 80 °C, T0 = 20 °C]`
-`1 MWh of 80 °C heat can do at most the work of 0.17 MWh of electricity.`
+> *Official Notation:* `1 MWh_th, fx = 0.170 [Th = 80 °C, T0 = 20 °C]` <br>
+`1 MWh of 80 °C heat can perform at most 0.17 MWh of useful work in a 20 °C environment.`
 
 ---
 
