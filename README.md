@@ -1,142 +1,157 @@
-# Exergy Ledger (v0.2)
+# Exergy Ledger
 
-**Energy statistics tell you how many megawatt-hours were used, not what work they can do.** Exergy Ledger pairs open energy records (`MWh`) with physical state (`temperature`, `pressure`, `phase`), deterministic **exergy quality (`fx`)**, **accessible exergy (`MWh_ex`)**, and plain-language work equivalents.
+**An open global database of energy quantity and energy quality.**
 
-> *Example (`T0 = 20 C`):* `1 MWh of 80 °C heat can do at most the work of 0.17 MWh of electricity.`
+Conventional energy statistics tell you how many megawatt-hours were produced or consumed, but not how much useful work that energy can actually perform. One megawatt-hour of electricity can deliver a full megawatt-hour of mechanical work or drive a heat pump to produce three megawatt-hours of heat, whereas one megawatt-hour of 80 °C hot water can deliver at most 0.17 megawatt-hours of work relative to a 20 °C environment.
 
-Exergy Ledger complements `cdimurro`'s open exergy stack:
-- [`exergy-factor`](https://github.com/cdimurro/exergy-factor): public specification & interactive reference (`exergyfactor.com`)
-- [`quantity-and-quality`](https://github.com/cdimurro/quantity-and-quality): deterministic `fx` kernel (`v0.13.3`)
-- [`the-exergy-imperative`](https://github.com/cdimurro/the-exergy-imperative): engineering, emissions, health & economics toolkit
+**Exergy Ledger** bridges that gap. It combines major public energy datasets with physical state metadata (temperature, pressure, phase, and fuel basis) and computes deterministic **exergy quality (`fx`)**, **accessible exergy (`MWh_ex`)**, and plain-language work equivalents across global, national, regional, industrial, and facility scales.
 
----
-
-## Verified Empirical Headlines (8 Open Sources, 18,708 Records)
-
-These findings come directly from upstream publisher data and deterministic Layer-3 thermodynamics (with zero modeled COP, load-factor, or synthetic plant assumptions):
-
-1. **Economy-Wide Energy Quality Gap (EU27 Industrial Heat, `SRC-IHEU`):**
-   - Of **1,039.54 TWh_th** of EU27 useful industrial heat, **52.8% (549.25 TWh_th)** lacks a published temperature band (`F0`, primarily non-electric steam boilers and electric thermal).
-   - Across the **490.30 TWh_th** with reported temperature bands, **26.4% (129.62 TWh_th, or 12.5% of total useful heat)** sits below `fx = 0.21` (`<= 100 C`), with minimum total accessible exergy **>= 248.78 TWh_ex**.
-   - Full verified breakdown written to `data/published/eu_industrial_heat_energy_vs_exergy.md` & `.json` on every build.
-2. **Per-Source Missing-Temperature Blindness (`F0` Share with Deduplicated Denominator):**
-   - Across **55,693.32 TWh** of deduplicated leaf empirical energy (10,876 latest-year/single-stage leaf records across 18,687 raw empirical rows), **4,050.31 TWh (7.27%)** lacks physical-state metadata (`F0`): `SRC-EUROSTAT` **16.00%** (1,848.48 / 11,555.00 TWh final), `SRC-IHEU` **69.18%** (1,602.21 / 2,315.84 TWh final), `SRC-EIA-SEDS` **5.86%** (592.11 / 10,110.27 TWh final), `SRC-DOE-ITAC` **8.64%** (7.51 / 86.89 TWh plant audits), and **0.00%** for `SRC-EMBER`, `SRC-EGRID`, and `SRC-XAI4HEAT`.
-   - Full per-source table written to `data/published/exergy_blindness_index.md` & `.json` (`by_source`).
-
-Exergy Ledger is the open physical-state data engine powering the **Exergy Factor** Global Ledger ([`exergyfactor.com/ledger.html`](https://exergyfactor.com/ledger.html)). You can also preview the local explorer via `exergy-ledger serve` (`web/`), and see [`DATA_CARD.md`](DATA_CARD.md) for source licenses, exact limitations, and [`CITATION.cff`](CITATION.cff) for citation metadata.
+> *Example (`T0 = 20 °C`):* `1 MWh of 80 °C heat can do at most the work of 0.17 MWh of electricity.`
 
 ---
 
-## Resolving Missing Temperatures (Barrier 2) & Plain-Language Gloss (Barrier 1)
+## What You Can Do With Exergy Ledger
 
-Two core capabilities address why practitioners struggle to adopt exergy accounting:
-
-1. **Plain-Language Work Gloss & Distinguishability (`notation.py`):**
-   - `format_plain_gloss(...)` turns any record into a clear sentence: e.g. `"1 MWh of 80 °C heat can do at most the work of 0.17 MWh of electricity."`
-   - `explain_distinguishability(...)` (backed by `quantity_quality.assess_distinguishability`) states when temperature intervals overlap or stay strictly separated.
-2. **Cited Temperature Dictionary & Resolver (`resolver.py`, `data/temperature_dictionary.json`):**
-   - Resolves missing temperatures in strict precedence without inventing point estimates:
-     1. Measured/setpoint temperature (`F3` / `F2`)
-     2. Steam pressure -> IAPWS-IF97 saturation temperature via `quantity_quality` / `CoolProp` (`F2`)
-     3. Nameplate supply/return/pressure fields (`F1`)
-     4. Cited 24-entry `temperature_dictionary.json` (`F1` interval with `citation` & `source_url`)
-     5. Conservative `F0` `[0, 1)` open range + **one targeted `next_question`**
-   - Available via CLI (`exergy-ledger resolve`), HTTP (`GET /api/v1/resolve`), and MCP (`resolve_temperature_state`).
+- **Compare energy on a useful-work basis:** Evaluate electricity, fuels, steam, district heat, and industrial process heat using a single physically consistent metric (`fx` and `MWh_ex`).
+- **Identify electrification and heat-pump opportunities:** Filter industrial and building thermal demand by temperature band (`<100 °C`, `100–400 °C`, `400–1000 °C`, `>1000 °C`) to see where heat pumps, mechanical vapor recompression, or direct electrification deliver the largest primary-energy savings.
+- **Analyze conversion chains from primary energy to useful work:** Trace energy and exergy retention across `primary -> secondary -> final -> useful -> applied` stages for real sectors and reference technologies.
+- **Measure data gaps in public energy statistics:** Use the built-in **Exergy Blindness Index** to see where national and industrial statistics omit temperature or carrier metadata (`F0`), without ever fabricating point estimates.
+- **Query anywhere:** Download ready-to-use **SQLite, Apache Parquet, CSV, JSONL, and Excel** files, explore in the browser with no install, call the read-only HTTP/CSV API, or connect AI assistants via the built-in MCP server.
 
 ---
 
-## Four-Layer Architecture
+## What's Inside the Database
 
-1. **Layer 1 — Source (Immutable):** Verbatim publisher values, units, labels, citations, license, `redistributable` flag, and SHA-256 fingerprint.
-2. **Layer 2 — Physical State:** Canonical carrier, stage (`primary`, `secondary`, `final`, `useful`, `applied`), `energy_mwh` (nullable at `applied`), temperatures (`source_c`, `source_c_min`, `source_c_max`, `return_c`, `sink_c`, `cold_service_c`, `ambient_sink_c`), pressure, phase, geography, sector, and boundary.
-3. **Layer 3 — Quality (Derived, Versioned):** Deterministic `fx`, interval bounds (`fx_low`, `fx_high`, `fx_high_open` for `>1000 C`), and accessible exergy (`MWh_ex`) at canonical `T0 = 20.0 C` (recomputable in one command).
-4. **Layer 4 — Presentation:** Self-verifying notation, plain-language electricity-equivalent gloss, `Chain_View`, SQLite, Parquet, CSV, JSONL, Excel v0.2, Static Browser Explorer (live `T0` slider + DuckDB-WASM SQL drawer), HTTP/Sheets API, CLI, and 12-tool MCP server.
+All data in Exergy Ledger comes from verified public-domain or open-licensed sources (`CC0-1.0`, `CC-BY-4.0`, `US-Gov-Public-Domain`). Proprietary datasets are never stored or redistributed.
 
----
-
-## Epistemic Separation: Verified Core vs. Modeled Scenarios vs. Draft Benchmark
-
-| Layer / Artifact | Epistemic Status | Location | Notes |
+| Dataset | Coverage | What It Provides | License |
 |---|---|---|---|
-| **Verified Empirical Core** | Publisher values + deterministic `quantity-and-quality` bounds | `data/published/`, `eu_industrial_heat_energy_vs_exergy.*`, `exergy_blindness_index.*` | Zero assumed COPs, load hours, or synthetic sites. |
-| **Modeled Scenarios** | Projection / screening under explicit assumptions | `data/published/scenarios/`, `exergy_ledger.scenarios` (`wedge`, `symbiosis`) | Includes `assumptions_table` and `sensitivity_ranges`; synthetic `SYMB-*` archetypes are illustrative only. |
-| **QA Benchmark v1.0** | **Draft unreviewed self-consistency suite** | `benchmarks/exergy_qa_benchmark_v1.json`, `exergy_ledger.benchmark` | `expert_reviewed: false`, `llm_runs_recorded: 0`. Held-out split is a scaffold pending external authoring. |
+| **Eurostat Energy Balances** (`nrg_bal_c`) | 38 European economies + EU27 (2022–2024) | Primary, transformation, and sectoral final energy by carrier | CC-BY-4.0 |
+| **US EIA SEDS** | 50 US states + DC + National (2022–2024) | State-level industrial, commercial, and residential energy by fuel and electricity | Public Domain |
+| **IndustryHeat-EU** | EU27 + 27 Member States (12 subsectors) | Industrial final and useful heat demand broken down by temperature band | CC-BY-4.0 |
+| **Ember Yearly Electricity** | 209 countries & economies (2020–2025) | Annual electricity generation, demand, capacity, and emissions intensity | CC-BY-4.0 |
+| **EPA eGRID** | US national, 27 subregions, 50 states + DC/PR | Power-sector generation mix and grid emission rates | Public Domain |
+| **US DOE ITAC Plant Audits** | 4,035 US manufacturing facilities (`FY >= 2020`) | Metered facility electricity and fuel usage, plus energy-saving measure economics | Public Domain |
+| **Physical Reference Chains** | Standard textbook benchmarks | Exact thermodynamic baselines for heat pumps, boilers, steam, chillers, PV, and separation | CC0-1.0 |
+
+Optional local ingesters are also included for **NREL US manufacturing thermal bands**, **XAI4HEAT district heating SCADA**, **HPLib heat-pump performance maps**, and user-supplied facility CSVs. See [`DATA_CARD.md`](DATA_CARD.md) for full provenance, scope, and limitations.
 
 ---
 
 ## Quickstart
 
+### 1. Install the Python Package & CLI
+
 ```bash
-python -m pip install -e ".[dev]"
+pip install -e ".[dev]"
+```
 
-# Full glocal build (verified SQLite/Parquet/CSV/JSONL/Excel/Web + verified reports + labeled scenarios)
-exergy-ledger build --raw-dir data/raw --output-dir data/published --web-dir web
+Build the complete open database locally (downloads open upstream datasets automatically if not present) and run the automated validation suite:
 
-# Strict release-gate validation (V01-V18 + JSON Schema)
+```bash
+exergy-ledger build --download-missing --raw-dir data/raw --output-dir data/published --web-dir web
 exergy-ledger validate data/published/exergy_ledger.sqlite --release-mode --json-schema
+```
 
-# Resolve an unknown or pressure-only thermal flow without inventing a point temperature
+Pre-built **SQLite, Parquet, CSV, Excel, and JSONL** files with SHA-256 checksums are also published on the [GitHub Releases](https://github.com/cdimurro/exergy-ledger/releases) page.
+
+### 2. Query Ready-to-Use SQL Views
+
+The SQLite database includes pre-built analytical views for the most common questions:
+
+| View | Use It For |
+|---|---|
+| `v_global_reconciled` | Global final energy across 259 jurisdictions (`45,718 TWh`) ready for aggregation |
+| `v_electrification_opportunities_leaf` | Useful industrial process heat `<= 400 °C` ranked by energy volume (`148.2 TWh_th`) |
+| `v_multi_stage_chains` | Multi-stage conversion chains (`1,598` chains) comparing input and output exergy |
+| `v_facility_audits` | Metered US manufacturing plant audits (`7,925` records across `4,035` facilities) |
+| `v_reference_chains` | Exact thermodynamic benchmark chains (heat pumps vs. boilers, steam, chillers) |
+
+```sql
+-- Top industrial heat-pump & electrification opportunities (<= 400 °C)
+SELECT geo_code, sector_code, ROUND(energy_mwh / 1e6, 2) AS twh_th, notation
+FROM v_electrification_opportunities_leaf
+ORDER BY energy_mwh DESC
+LIMIT 10;
+```
+
+### 3. Run the Cookbook Examples
+
+```bash
+python examples/01_quickstart_sql_and_views.py
+python examples/02_recompute_t0_and_resolve.py
+python examples/03_electrification_and_useful_work.py
+```
+
+### 4. Resolve Missing Temperatures & Recompute Ambient Conditions
+
+When a dataset omits temperature, Exergy Ledger resolves physical state in strict precedence — measured telemetry -> steam saturation pressure (IAPWS-IF97) -> cited literature range -> conservative unknown (`F0`) — without inventing point estimates:
+
+```bash
+# Resolve 10 bar gauge saturated steam to temperature and exergy quality
 exergy-ledger resolve --pressure-bar-g 10 --energy-mwh 50
-exergy-ledger resolve --process-key pasteurization --energy-mwh 10
-exergy-ledger resolve --list-dictionary
 
-# Launch interactive Browser Explorer + zero-dependency REST / Google Sheets API
+# Look up a cited process temperature band
+exergy-ledger resolve --process-key pasteurization --energy-mwh 10
+
+# Recompute the entire database to a different reference temperature (e.g. 25 °C)
+exergy-ledger recompute --input data/published/exergy_ledger.sqlite \
+  --output data/published/exergy_ledger_t25.parquet --sink-c 25.0
+```
+
+### 5. Launch the Browser Explorer, HTTP API, or MCP Server
+
+```bash
+# Interactive browser explorer (DuckDB-WASM SQL drawer + live T0 slider) and read-only HTTP/CSV API
 exergy-ledger serve --db data/published/exergy_ledger.sqlite --web-dir web --port 8080
 
-# Verified F0 Missing-Temperature Blindness Breakdown (with per-source denominators)
-exergy-ledger blindness --db data/published/exergy_ledger.sqlite --top 20
-
-# Labeled Modeled Scenarios (outputs include explicit assumptions_table & sensitivity_ranges)
-exergy-ledger wedge --db data/published/exergy_ledger.sqlite --geo EU27
-exergy-ledger symbiosis --max-distance-km 10
-
-# Audit / Compliance CSV Bridges (EPA ENERGY STAR, ISO 50001 / EU EED, GHG Protocol)
-exergy-ledger audit-import --bridge energy-star --input site_energy_star.csv --output-md roadmap.md
-
-# Validate a community Physical State Pack contribution
-exergy-ledger validate-pack contributions/example_state_pack.json
-
-# Run the draft 25-case self-consistency QA check
-exergy-ledger benchmark
-
-# One-command dead-state T0 recomputation (e.g. 25 C)
-exergy-ledger recompute --input data/published/exergy_ledger.sqlite --output data/published/exergy_ledger_t25.parquet --sink-c 25.0
-
-# Launch the 12-tool MCP server for AI agents
+# MCP server for AI agents and analytical assistants
 exergy-ledger-mcp --db data/published/exergy_ledger.sqlite
 ```
 
-## HTTP & Google Sheets Endpoints
+Key read-only API endpoints when running `exergy-ledger serve`:
+- `/` — Interactive browser explorer
+- `/api/v1/sources`, `/api/v1/records`, `/api/v1/chains`, `/api/v1/recompute`, `/api/v1/resolve`, `/api/v1/verify-notation`
+- `/api/v1/export.csv?geo=EU27&stage=useful&max_temp_c=400` — Direct CSV export (compatible with Google Sheets `=IMPORTDATA(...)`)
+- `/api/v1/prices`, `/api/v1/services`, `/api/v1/equipment`, `/api/v1/projects-public` — Open companion benchmark tables
 
-Run `exergy-ledger serve` to expose:
-- `/` — Interactive Static Browser Explorer (verified EU27 & per-source headlines, live `T0` slider, SVG waterfalls, plain-language gloss, notation verifier, DuckDB-WASM SQL drawer)
-- `/api/v1/health`, `/api/v1/sources`, `/api/v1/records`, `/api/v1/chains`, `/api/v1/recompute`, `/api/v1/verify-notation`, `/api/v1/resolve`
-- `/api/v1/export.csv?geo=EU27&stage=useful&max_temp_c=400` — Ready for `=IMPORTDATA("http://127.0.0.1:8080/api/v1/export.csv?geo=EU27&stage=useful")` in Google Sheets
-- `/api/v1/blindness-index`, `/api/v1/storage-tiers`, `/api/v1/electrification-wedge` (modeled scenario), `/api/v1/symbiosis` (modeled scenario), `/api/v1/benchmark` (draft self-consistency check)
+---
 
-## MCP Server (12 Tools)
+## Architecture & Data Integrity
 
-`list_sources`, `query_ledger`, `get_chain_view`, `find_electrification_opportunities`, `recompute_t0_preview`, `verify_notation`, `resolve_temperature_state`, `analyze_exergy_wedge`, `get_blindness_index`, `match_symbiosis`, `screen_thermal_storage`, and `run_exergy_benchmark`.
+Exergy Ledger separates every record into four clear layers:
 
-## Validation Rules (V01-V18)
+1. **Source (Immutable):** Verbatim publisher values, units, labels, citations, license, and SHA-256 fingerprint.
+2. **Physical State:** Canonical energy carrier, stage (`primary` through `applied`), temperatures, pressure, phase, geography, sector, and boundary.
+3. **Energy Quality (Derived):** Deterministic `fx`, interval bounds (`fx_low`, `fx_high`, open upper bounds for `>1000 °C`), and accessible exergy (`MWh_ex`) at canonical `T0 = 20.0 °C` (`293.15 K`).
+4. **Presentation & Exports:** Self-verifying notation, plain-language gloss, multi-stage chain views, SQLite/Parquet/CSV/JSONL/Excel outputs, browser explorer, and API/MCP interfaces.
 
-All builds pass 18 automated validation rules, including:
-- **V08** open-ended high-temperature bin integrity (`>1000 C` sets `fx_high = null`, `fx_high_open = true`, formatted as `fx >= 0.77 [Th > 1000 C, T0 = 20 C]`)
-- **V09 / V10** nullable `energy_value` at `stage = applied` for exergy-only tasks (`applied.exergy_only.v1`)
-- **V11** interval-aware chain second-law consistency (`Ex_out_low <= Ex_in_high`)
-- **V14** public release license gate (`redistributable = 'Y'` and non-proprietary license)
-- **V17** reference vs. empirical separation (`geo_code = 'REF'` requires `data_quality_flag = 'reference_calculation'`)
-- **V18** counterfactual substitution primary-energy guard (blocks `fx` and accessible exergy on substitution-method primary records)
+Every build is verified against **18 automated validation rules (V01–V18)** and JSON Schema Draft 2020-12, enforcing physical bounds, second-law chain consistency, open-ended high-temperature intervals, non-proprietary licensing (V14), and counterfactual substitution-method guards (V18).
 
-## Development & Tests
+Modeled policy scenarios (`electrification-wedge`, `symbiosis`) and open QA benchmarks (`benchmarks/`) are kept strictly separated from the verified empirical core.
+
+---
+
+## Contributing & Development
+
+We welcome new open-licensed dataset ingesters, verified temperature dictionary entries, and community **Physical State Packs** (`contributions/`) that resolve `F0` missing-state gaps. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for guidelines.
 
 ```bash
 python -m pytest -v
-python -m ruff check src tests
-python -m ruff format --check src tests
+python -m ruff check src tests rl examples
+python -m ruff format --check src tests rl examples
 ```
 
-## License
+---
 
-- Code and schemas: **Apache-2.0** (`LICENSE`, `NOTICE`)
-- Public data outputs: source-attributed under upstream open licenses (`CC0-1.0`, `CC-BY-4.0`, `US-Gov-Public-Domain`); proprietary datasets (`IEA`, `Energy Institute`) are never stored or redistributed.
+## Related Open-Source Tools
+
+- **[Exergy Factor](https://exergyfactor.com)** ([GitHub](https://github.com/cdimurro/exergy-factor)) — Free web calculator and public specification for reporting energy quantity and quality.
+- **[Quantity and Quality](https://github.com/cdimurro/quantity-and-quality)** — Deterministic Python thermodynamic calculation kernel (`fx` and accessible exergy).
+- **[The Exergy Imperative](https://github.com/cdimurro/the-exergy-imperative)** — Engineering, emissions, public-health, and techno-economic analysis toolkit.
+
+## Citation & License
+
+- **Code & schemas:** Apache-2.0 (`LICENSE`, `NOTICE`)
+- **Published datasets:** Attributed under upstream open licenses (`CC0-1.0`, `CC-BY-4.0`, `US-Gov-Public-Domain`)
+- **Citation metadata:** [`CITATION.cff`](CITATION.cff)

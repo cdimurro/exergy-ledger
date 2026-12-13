@@ -1,0 +1,84 @@
+name: Build & Publish Release Artifacts
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install package, dev, and build tools
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m pip install build
+
+      - name: Run lint and test suite
+        run: |
+          python -m ruff check src tests rl examples
+          python -m ruff format --check src tests rl examples
+          python -m pytest -q
+
+      - name: Build Python sdist and wheel
+        run: python -m build
+
+      - name: Build and validate open Exergy Ledger dataset
+        run: |
+          exergy-ledger build --download-missing --raw-dir data/raw --output-dir release_artifacts --web-dir web_release
+          exergy-ledger validate release_artifacts/exergy_ledger.sqlite --release-mode --json-schema
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+
+          out = Path("release_artifacts")
+          targets = [
+              out / "exergy_ledger.sqlite",
+              out / "exergy_ledger.parquet",
+              out / "exergy_ledger.csv",
+              out / "exergy_ledger.jsonl",
+              out / "exergy_ledger_chains.csv",
+              out / "exergy_ledger_physical_schema_v0.2.xlsx",
+              out / "manifest.json",
+              out / "sources.json",
+              *sorted(Path("dist").glob("*")),
+          ]
+          lines = []
+          for p in targets:
+              if p.exists():
+                  digest = hashlib.sha256(p.read_bytes()).hexdigest()
+                  lines.append(f"{digest}  {p.name}")
+          (out / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("\n".join(lines))
+          PY
+
+      - name: Upload GitHub Release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release_artifacts/exergy_ledger.sqlite
+            release_artifacts/exergy_ledger.parquet
+            release_artifacts/exergy_ledger.csv
+            release_artifacts/exergy_ledger_chains.csv
+            release_artifacts/exergy_ledger_physical_schema_v0.2.xlsx
+            release_artifacts/manifest.json
+            release_artifacts/sources.json
+            release_artifacts/SHA256SUMS.txt
+            dist/*

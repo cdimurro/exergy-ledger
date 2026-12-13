@@ -133,12 +133,45 @@ def _facility_streams(
     return out
 
 
+def _assessment_signature(
+    state: str,
+    sector: str,
+    fy: int,
+    ec_val: float | None,
+    e2_val: float | None,
+    other_sum: float | None,
+) -> tuple[Any, ...] | None:
+    """Identify a full plant assessment, or None when the row is too sparse to be one.
+
+    Two ITAC centers occasionally audit the same plant in the same fiscal year and
+    enter identical totals. A signature is only trusted when a metered primary
+    carrier is present and either both electricity and gas are metered or the
+    single metered value is large enough that a coincidental match is implausible;
+    this keeps distinct plants that merely share a small other-fuel placeholder.
+    """
+    if ec_val is None and e2_val is None:
+        return None
+    both_metered = ec_val is not None and e2_val is not None
+    largest = max(v for v in (ec_val, e2_val) if v is not None)
+    if not (both_metered or largest > 100.0):
+        return None
+    return (
+        state,
+        sector,
+        fy,
+        round(ec_val, 3) if ec_val is not None else None,
+        round(e2_val, 3) if e2_val is not None else None,
+        round(other_sum, 3) if other_sum is not None else None,
+    )
+
+
 def ingest_doe_itac(
     zip_or_xlsx_path: Path,
     *,
     min_fy: int = 2020,
     max_fy: int | None = None,
     retrieved_date: str | None = None,
+    deduplicate_assessments: bool = True,
 ) -> list[LedgerRecord]:
     """Ingest DOE ITAC/IAC plant assessments into F2/F0 facility LedgerRecords."""
     sha256 = hashlib.sha256(zip_or_xlsx_path.read_bytes()).hexdigest()
@@ -149,6 +182,7 @@ def ingest_doe_itac(
 
     records: list[LedgerRecord] = []
     seen_chains: set[str] = set()
+    seen_assessments: set[tuple[Any, ...]] = set()
     seq = 0
 
     for row_idx, row in rows:
@@ -183,6 +217,15 @@ def ingest_doe_itac(
         )
         other_vals = [v for i in other_idxs if (v := _pos_float(row[i])) is not None]
         other_sum = sum(other_vals) if other_vals else None
+
+        if deduplicate_assessments:
+            signature = _assessment_signature(
+                state, sector, fy, ec_val, e2_val, other_sum
+            )
+            if signature is not None:
+                if signature in seen_assessments:
+                    continue
+                seen_assessments.add(signature)
 
         meta_base: dict[str, Any] = {
             "assessment_id": assess_id,

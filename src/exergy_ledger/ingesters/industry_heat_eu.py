@@ -345,6 +345,7 @@ def ingest_industry_heat_eu(
                         record_id=f"IHEU-{seq:05d}",
                         chain_id=chain_id,
                         stage=stage,
+                        stream_id=f"{sector_slug}:{spec['slug']}",
                         geo_code=geo_code,
                         geo_scheme=geo_scheme,
                         sector_code=isic4,

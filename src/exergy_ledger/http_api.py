@@ -13,18 +13,22 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
+from .api_analytics import ANALYTICS_ROUTES
+from .companion_routes import COMPANION_ROUTES, handle_companion_public
 from .constants import SPEC_VERSION
 from .models import RECORD_COLUMNS, LedgerRecord
 from .notation import verify_ledger_notation
 from .recompute import recompute_record_t0
-from .storage import query_sqlite, read_sqlite_records
+from .storage import query_sqlite
 from .vocab import load_sources
 
 _CORS: dict[str, str] = {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
 }
+# A request body is bounded before it is read into memory.
+MAX_REQUEST_BODY_BYTES = 1024 * 1024
 _MIME: dict[str, str] = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -219,89 +223,9 @@ def _export_csv(
 def _optional_analytics(
     path: str, db_path: Path, qs: dict[str, list[str]]
 ) -> tuple[int, dict[str, str], bytes]:
-    if path == "/api/v1/resolve":
-        from .resolver import resolve_temperature_state
+    from .api_analytics import run_analytics
 
-        return _json_resp(
-            200,
-            resolve_temperature_state(
-                energy_mwh=_pfloat(qs, "energy_mwh") or 1.0,
-                carrier=_p(qs, "carrier") or "heat_unspecified",
-                stream_type=_p(qs, "stream_type"),
-                end_use=_p(qs, "end_use") or "process_heat",
-                sector_code=_p(qs, "sector"),
-                sink_c=20.0
-                if _pfloat(qs, "sink_c") is None
-                else float(_pfloat(qs, "sink_c")),
-                source_c=_pfloat(qs, "source_c"),
-                return_c=_pfloat(qs, "return_c"),
-                cold_service_c=_pfloat(qs, "cold_service_c"),
-                ambient_sink_c=_pfloat(qs, "ambient_sink_c"),
-                setpoint_c=_pfloat(qs, "setpoint_c"),
-                pressure_bar_abs=_pfloat(qs, "pressure_bar_abs"),
-                pressure_bar_gauge=_pfloat(qs, "pressure_bar_g"),
-                pressure_psi_g=_pfloat(qs, "pressure_psi_g"),
-                nameplate_supply_c=_pfloat(qs, "nameplate_supply_c"),
-                nameplate_return_c=_pfloat(qs, "nameplate_return_c"),
-                nameplate_pressure_bar_g=_pfloat(qs, "nameplate_pressure_bar_g"),
-                process_key=_p(qs, "process_key"),
-            ),
-        )
-
-    if path == "/api/v1/electrification-wedge":
-        from .scenarios import run_wedge_scenario
-
-        scen = run_wedge_scenario(
-            read_sqlite_records(db_path),
-            geo_code=_p(qs, "geo"),
-            sector_code=_p(qs, "sector"),
-            max_temp_c=_pfloat(qs, "max_temp_c"),
-        )
-        limit = _pint(qs, "limit", 50)
-        scen["top_opportunities"] = scen["top_opportunities"][:limit]
-        return _json_resp(200, scen)
-
-    if path == "/api/v1/blindness-index":
-        from .blindness import compute_blindness_index
-
-        recs = read_sqlite_records(db_path)
-        if geo := _p(qs, "geo"):
-            recs = [r for r in recs if r.geo_code == geo]
-        group_by = _p(qs, "group_by") or "geo_source_carrier"
-        payload = compute_blindness_index(recs, group_by=group_by)
-        limit = _pint(qs, "limit", 50)
-        if isinstance(payload.get("bounty_board"), list):
-            payload = {**payload, "bounty_board": payload["bounty_board"][:limit]}
-        return _json_resp(200, payload)
-
-    if path == "/api/v1/storage-tiers":
-        from .dynamic_t0 import screen_thermal_storage_tiers
-
-        sink_c = _pfloat(qs, "sink_c")
-        loss = _pfloat(qs, "thermal_loss_fraction")
-        tiers = screen_thermal_storage_tiers(
-            sink_c=20.0 if sink_c is None else sink_c,
-            thermal_loss_fraction=0.05 if loss is None else loss,
-        )
-        return _json_resp(200, {"count": len(tiers), "tiers": tiers})
-
-    if path == "/api/v1/benchmark":
-        from .benchmark import evaluate_benchmark, load_benchmark, run_reference_solver
-
-        bench = load_benchmark()
-        preds = run_reference_solver(bench)
-        return _json_resp(200, evaluate_benchmark(preds, bench))
-
-    from .scenarios import run_symbiosis_scenario
-
-    max_km = _pfloat(qs, "max_distance_km")
-    return _json_resp(
-        200,
-        run_symbiosis_scenario(
-            max_distance_km=15.0 if max_km is None else max_km,
-            limit=_pint(qs, "limit", 25),
-        ),
-    )
+    return _json_resp(200, run_analytics(path, db_path, qs))
 
 
 def _serve_static(
@@ -389,14 +313,11 @@ def handle_api_request(
             return _verify_notation(qs)
         if path == "/api/v1/export.csv":
             return _export_csv(db_path, qs)
-        if path in {
-            "/api/v1/resolve",
-            "/api/v1/electrification-wedge",
-            "/api/v1/blindness-index",
-            "/api/v1/symbiosis",
-            "/api/v1/storage-tiers",
-            "/api/v1/benchmark",
-        }:
+        if path in COMPANION_ROUTES:
+            companion = handle_companion_public(path, db_path, qs)
+            if companion is not None:
+                return companion
+        if path in ANALYTICS_ROUTES:
             return _optional_analytics(path, db_path, qs)
         if path.startswith("/api/"):
             return _json_resp(404, {"ok": False, "error": f"unknown route: {path}"})
@@ -406,7 +327,10 @@ def handle_api_request(
 
 
 def create_http_server(
-    db_path: Path, web_dir: Path, host: str = "127.0.0.1", port: int = 8080
+    db_path: Path,
+    web_dir: Path,
+    host: str = "127.0.0.1",
+    port: int = 8080,
 ) -> ThreadingHTTPServer:
     """Create a ThreadingHTTPServer bound to host:port serving the API and explorer."""
     resolved_db, resolved_web = Path(db_path), Path(web_dir)
@@ -443,7 +367,10 @@ def create_http_server(
 
 
 def serve_http(
-    db_path: Path, web_dir: Path, host: str = "127.0.0.1", port: int = 8080
+    db_path: Path,
+    web_dir: Path,
+    host: str = "127.0.0.1",
+    port: int = 8080,
 ) -> None:
     """Run the Exergy Ledger HTTP API and static web explorer until interrupted."""
     server = create_http_server(db_path, web_dir, host=host, port=port)

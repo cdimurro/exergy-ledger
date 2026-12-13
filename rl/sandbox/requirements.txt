@@ -1,0 +1,9 @@
+# Scientific stack available inside every episode image.
+numpy>=2.0
+sympy>=1.13
+pint>=0.24
+mpmath>=1.3
+pandas>=2.2
+# Steam saturation via IAPWS-IF97, needed by the resolver and by graded
+# temperature-from-pressure work.
+CoolProp>=6.6

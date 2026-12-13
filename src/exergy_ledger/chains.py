@@ -59,6 +59,7 @@ class ChainSummary:
             "period_end": self.period_end,
             "source_id": self.source_id,
             "data_quality_flag": self.data_quality_flag,
+            "stage_count": len(self.stages),
         }
         for stage in ("primary", "secondary", "final", "useful", "applied"):
             agg = self.stages.get(stage)
@@ -154,8 +155,13 @@ def build_chain_views(
     records: Iterable[LedgerRecord],
     *,
     second_law_tolerance: float = SECOND_LAW_TOLERANCE,
+    min_stages: int = 1,
 ) -> list[ChainSummary]:
-    """Pivot long stage rows into interval-aware ChainSummary objects."""
+    """Pivot long stage rows into interval-aware ChainSummary objects.
+
+    ``min_stages`` drops chains holding fewer distinct stages, so callers can ask
+    for multi-stage chains only (``min_stages=2``) instead of every stub.
+    """
     by_chain: dict[str, list[LedgerRecord]] = defaultdict(list)
     for rec in records:
         by_chain[rec.chain_id].append(rec)
@@ -173,6 +179,8 @@ def build_chain_views(
                 by_stage.items(), key=lambda kv: STAGE_ORDER.get(kv[0], 99)
             )
         }
+        if len(stages) < min_stages:
+            continue
 
         # Second-law monotonicity check across stages with exergy values
         ex_stages = [agg for agg in stages.values() if agg.exergy_mwh_low is not None]

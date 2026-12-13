@@ -7,12 +7,14 @@ authors:
     given-names: "Christopher"
 repository-code: "https://github.com/cdimurro/exergy-ledger"
 license: "Apache-2.0"
-version: "0.2.0"
-date-released: "2026-12-01"
+version: "0.3.0"
+date-released: "2026-12-12"
 keywords:
   - exergy
   - thermodynamics
   - energy-quality
+  - electrification
+  - useful-energy
   - industrial-heat
   - energy-statistics
   - second-law

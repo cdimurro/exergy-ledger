@@ -171,6 +171,16 @@ def _grade_value(
             elif isinstance(exp_v, bool):
                 if not isinstance(got_v, bool) or got_v is not exp_v:
                     return False, f"key {k!r}: expected {exp_v!r}, got {got_v!r}"
+            elif isinstance(exp_v, str):
+                if not isinstance(got_v, str) or got_v.strip().lower() != (
+                    exp_v.strip().lower()
+                ):
+                    return False, f"key {k!r}: expected {exp_v!r}, got {got_v!r}"
+            elif isinstance(exp_v, list):
+                if not isinstance(got_v, list) or sorted(map(str, got_v)) != sorted(
+                    map(str, exp_v)
+                ):
+                    return False, f"key {k!r}: expected {exp_v!r}, got {got_v!r}"
             elif isinstance(got_v, bool) or not isinstance(got_v, (int, float)):
                 return False, f"key {k!r}: expected numeric, got {got_v!r}"
             elif (

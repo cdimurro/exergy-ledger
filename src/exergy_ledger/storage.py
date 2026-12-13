@@ -8,6 +8,18 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from ._scope import (
+    SCOPE_COLUMNS,
+    SCOPE_INDEXES,
+    SCOPE_TABLE_DDL,
+    compute_record_scope,
+)
+from ._sqlite_views import (
+    BASE_VIEWS,
+    SCOPE_VIEWS,
+    chain_column_type,
+    chain_row_values,
+)
 from .chains import build_chain_views
 from .models import RECORD_COLUMNS, LedgerRecord
 
@@ -181,43 +193,28 @@ def write_sqlite(
         chains = [c.to_flat_dict() for c in build_chain_views(records)]
         if chains:
             chain_cols = list(chains[0].keys())
-            chain_defs = ", ".join(
-                f"{c} "
-                + (
-                    "TEXT PRIMARY KEY"
-                    if c == "chain_id"
-                    else (
-                        "INTEGER"
-                        if c.endswith("has_open_upper")
-                        else (
-                            "REAL"
-                            if any(
-                                k in c
-                                for k in (
-                                    "energy_mwh",
-                                    "_fx",
-                                    "exergy_mwh",
-                                    "exergy_retained",
-                                )
-                            )
-                            else "TEXT"
-                        )
-                    )
-                )
-                for c in chain_cols
-            )
+            chain_defs = ", ".join(f"{c} {chain_column_type(c)}" for c in chain_cols)
             cur.execute(f"CREATE TABLE chains ({chain_defs})")
             c_ph = ", ".join("?" for _ in chain_cols)
             cur.executemany(
                 f"INSERT INTO chains ({', '.join(chain_cols)}) VALUES ({c_ph})",
-                [
-                    tuple(
-                        (1 if row[c] else 0) if c.endswith("has_open_upper") else row[c]
-                        for c in chain_cols
-                    )
-                    for row in chains
-                ],
+                [chain_row_values(row, chain_cols) for row in chains],
             )
+            cur.execute("CREATE INDEX idx_chains_stage_count ON chains (stage_count)")
+
+        # Per-record scope classification: which rows are disjoint leaves of the
+        # global balance and which are aggregates of other rows.
+        cur.execute(SCOPE_TABLE_DDL)
+        cur.executemany(
+            f"INSERT INTO record_scope ({', '.join(SCOPE_COLUMNS)}) "
+            f"VALUES ({', '.join('?' for _ in SCOPE_COLUMNS)})",
+            [
+                tuple(scope_row[c] for c in SCOPE_COLUMNS)
+                for scope_row in compute_record_scope(records)
+            ],
+        )
+        for index_sql in SCOPE_INDEXES:
+            cur.execute(index_sql)
 
         # Indexes for fast glocal queries
         for idx_col in (
@@ -231,60 +228,9 @@ def write_sqlite(
         ):
             cur.execute(f"CREATE INDEX idx_records_{idx_col} ON records ({idx_col})")
 
-        # Analytical SQL views
-        cur.execute(
-            """
-            CREATE VIEW v_public_release AS
-            SELECT * FROM records
-            WHERE redistributable = 'Y' AND data_quality_flag != 'example'
-            """
-        )
-        cur.execute(
-            """
-            CREATE VIEW v_empirical_records AS
-            SELECT * FROM v_public_release
-            WHERE data_quality_flag != 'reference_calculation'
-            """
-        )
-        cur.execute(
-            """
-            CREATE VIEW v_reference_chains AS
-            SELECT * FROM v_public_release
-            WHERE data_quality_flag = 'reference_calculation'
-            """
-        )
-        cur.execute(
-            """
-            CREATE VIEW v_electrification_opportunities AS
-            SELECT
-                geo_code,
-                sector_code,
-                source_label,
-                period_start,
-                carrier,
-                source_c,
-                source_c_min,
-                source_c_max,
-                energy_mwh,
-                fx,
-                fx_low,
-                fx_high,
-                fx_high_open,
-                accessible_exergy_mwh,
-                accessible_exergy_mwh_low,
-                accessible_exergy_mwh_high,
-                notation,
-                source_id
-            FROM v_empirical_records
-            WHERE stage = 'useful'
-              AND stream_type = 'heat'
-              AND (
-                  (source_c IS NOT NULL AND source_c <= 400.0)
-                  OR (source_c_max IS NOT NULL AND source_c_max <= 400.0)
-              )
-            ORDER BY energy_mwh DESC
-            """
-        )
+        # Analytical SQL views: the four original views, then the scope-aware ones
+        for view_sql in (*BASE_VIEWS, *SCOPE_VIEWS):
+            cur.execute(view_sql)
         conn.commit()
     finally:
         conn.close()
@@ -302,11 +248,19 @@ def query_sqlite(
     evidence_class: str | None = None,
     include_reference: bool = True,
     max_temp_c: float | None = None,
+    canonical_only: bool = False,
+    global_reconciled_only: bool = False,
     limit: int | None = 100,
 ) -> list[dict[str, Any]]:
     """Query records from the SQLite database with structured filters."""
     clauses = ["1=1"]
     params: list[Any] = []
+    if canonical_only or global_reconciled_only:
+        clauses.append("s.record_id IS NOT NULL")
+        if canonical_only:
+            clauses.append("s.is_canonical_leaf = 1")
+        if global_reconciled_only:
+            clauses.append("s.is_global_reconciled = 1")
     if geo_code:
         clauses.append("geo_code = ?")
         params.append(geo_code)
@@ -333,11 +287,14 @@ def query_sqlite(
         )
         params.extend([max_temp_c, max_temp_c])
 
-    sql = (
-        f"SELECT {', '.join(RECORD_COLUMNS)} FROM records "
-        f"WHERE {' AND '.join(clauses)} "
-        "ORDER BY geo_code, chain_id, stage_order"
-    )
+    cols = ", ".join(f"r.{c}" for c in RECORD_COLUMNS)
+    if canonical_only or global_reconciled_only:
+        source = "records r JOIN record_scope s ON s.record_id = r.record_id"
+        order = "r.geo_code, r.chain_id, r.stage_order"
+    else:
+        source = "records r"
+        order = "r.geo_code, r.chain_id, r.stage_order"
+    sql = f"SELECT {cols} FROM {source} WHERE {' AND '.join(clauses)} ORDER BY {order}"
     if limit is not None:
         sql += " LIMIT ?"
         params.append(max(1, int(limit)))

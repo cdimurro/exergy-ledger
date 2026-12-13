@@ -27,6 +27,11 @@ and `exergy-ledger`).
 ```powershell
 python -m pip install -e ".[dev]"
 python -m pytest
-python -m ruff check src tests
-python -m ruff format --check src tests
+python -m ruff check src tests rl
+python -m ruff format --check src tests rl
 ```
+
+The verifiable-RL program lives in `rl/`. Two invariants hold there: a task's
+`expected` and `hidden` values never enter a prompt, and
+`rl/src/exergy_rl/oracle.py` must never import `exergy_ledger` (it is the
+independent check on the package, not a wrapper around it).

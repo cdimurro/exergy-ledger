@@ -16,6 +16,7 @@ from exergy_ledger.blindness import (
 from exergy_ledger.ingesters.doe_itac import ingest_doe_itac
 from exergy_ledger.ingesters.eia_seds import ingest_eia_seds
 from exergy_ledger.ingesters.eurostat import ingest_eurostat_nrg_bal
+from exergy_ledger.ingesters.industry_heat_eu import ingest_industry_heat_eu
 from exergy_ledger.models import LedgerRecord
 from exergy_ledger.quality import compute_quality
 from exergy_ledger.validation import validate_records
@@ -83,6 +84,47 @@ def test_eia_seds_live_ingestion_and_validation() -> None:
     assert any(r.stream_id == "CLICB" and r.fidelity_tier == "F0" for r in records)
     assert any(r.stream_id == "NGICB" and r.fidelity_tier == "F1" for r in records)
 
+    coal = [r for r in records if r.stream_id == "CLICB"]
+    oil = [r for r in records if r.stream_id == "DFICB"]
+    assert coal and oil
+    assert {r.carrier for r in coal} == {"coal"}
+    assert {r.carrier for r in oil} == {"diesel"}
+    for rec in coal + oil:
+        assert rec.energy_basis == "HHV"
+        assert rec.fidelity_tier == "F0"
+        assert rec.exergy_method_id == "not_computed.f0.v1"
+
+    grain = [
+        (r.geo_code, r.sector_code, r.period_start, r.carrier, r.stage) for r in records
+    ]
+    assert len(grain) == len(set(grain)), (
+        "duplicate SEDS (geo, sector, period, carrier, stage)"
+    )
+
+
+@pytest.mark.skipif(
+    not (RAW_DIR / "industry_heat_eu_v1.0.0.zip").exists(),
+    reason="IndustryHeat-EU raw ZIP not present",
+)
+def test_industry_heat_eu_stream_granularity() -> None:
+    records = ingest_industry_heat_eu(
+        RAW_DIR / "industry_heat_eu_v1.0.0.zip", retrieved_date="2026-04-01"
+    )
+    assert records
+    assert all(r.stream_id for r in records)
+    keys = [(r.geo_code, r.stage, r.stream_id) for r in records]
+    assert len(keys) == len(set(keys)), "duplicate IHEU (geo, stage, stream_id)"
+
+    streams = {r.stream_id for r in records}
+    assert "primary-steel:heat-400-1000c" in streams
+    assert "secondary-steel:heat-400-1000c" in streams
+    assert any(r.stage == "useful" for r in records)
+
+    _, report = validate_records(records, release_mode=True)
+    assert report.ok, f"IHEU validation failed: {report.issues[:5]}"
+    assert report.warned == 0, f"IHEU warnings: {report.issues[:5]}"
+    _assert_schema_valid(records, sample_step=15)
+
 
 @pytest.mark.skipif(
     not (RAW_DIR / "doe_itac_database.zip").exists(),
@@ -109,6 +151,31 @@ def test_doe_itac_live_ingestion_and_validation() -> None:
     assert any(
         r.stream_id == "other_fuels" and r.fidelity_tier == "F0" for r in records
     )
+
+    undeduped = ingest_doe_itac(
+        RAW_DIR / "doe_itac_database.zip",
+        min_fy=2020,
+        retrieved_date="2026-04-01",
+        deduplicate_assessments=False,
+    )
+    assert len(undeduped) > len(records)
+    assert _duplicate_assessment_groups(records) == 0
+    assert _duplicate_assessment_groups(undeduped) == 6
+
+
+def _duplicate_assessment_groups(records: list[LedgerRecord]) -> int:
+    """Count groups of distinct assessment IDs sharing one full multi-stream signature."""
+    streams: dict[tuple, list[tuple[str | None, float | None]]] = {}
+    for rec in records:
+        params = json.loads(rec.transform_params or "{}")
+        key = (rec.geo_code, rec.sector_code, params["fy"], params["assessment_id"])
+        streams.setdefault(key, []).append((rec.stream_id, rec.energy_value))
+
+    signature_ids: dict[tuple, set[str]] = {}
+    for (geo, sector, fy, assess_id), entries in streams.items():
+        signature = (geo, sector, fy, tuple(sorted(entries)))
+        signature_ids.setdefault(signature, set()).add(assess_id)
+    return sum(1 for ids in signature_ids.values() if len(ids) > 1)
 
 
 def test_blindness_index_and_markdown_rendering() -> None:

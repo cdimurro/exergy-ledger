@@ -414,3 +414,7 @@ def register_extended_commands(sub: argparse._SubParsersAction[Any]) -> None:
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=8080)
     sv.set_defaults(func=_cmd_serve)
+
+    from .cli_companion import register_companion_commands
+
+    register_companion_commands(sub)

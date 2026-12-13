@@ -1,0 +1,16 @@
+{
+  "benchmark_id": "exergy-qa-v3",
+  "case_count": 30,
+  "file_sha256": "85a1e20a384e49b7caa48cee7bba3bfb53a081fd0095a2251ec99aea9e829c61",
+  "splits": {
+    "dev": {
+      "cases": 21,
+      "sha256": "e3d4cf6344f5ba2382d7447f9d7fc702c9b9cdbb7edb5d088c9d25e03aa9a8b2"
+    },
+    "test": {
+      "cases": 9,
+      "sha256": "6f69cecbd8ddbf564374ace9ff86236137cbd34847c39a144f58462c0abe9013"
+    }
+  },
+  "version": "3.0.0"
+}

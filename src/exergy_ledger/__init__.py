@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+from .accounting import (
+    break_even_input_price,
+    compare_service_compatibility,
+    compute_fuel_to_service_cost,
+    evaluate_replacement_decision,
+    evaluate_stranded_heat_pricing,
+)
 from .benchmark import evaluate_benchmark, load_benchmark, run_reference_solver
 from .blindness import (
     compute_blindness_index,
@@ -16,6 +23,19 @@ from .bridges import (
     render_audit_roadmap_markdown,
 )
 from .chains import ChainSummary, StageAggregate, build_chain_views
+from .companion_export import build_companion_snapshot, export_companion_bundle
+from .companion_models import (
+    EquipmentPointRecord,
+    PriceSnapshotRecord,
+    ProjectCostRecord,
+    ServiceBenchmarkRecord,
+    filter_public_companion,
+)
+from .companion_storage import (
+    export_companion_csv,
+    query_companion_table,
+    write_companion_tables,
+)
 from .constants import (
     CANONICAL_T0_C,
     CHEMICAL_REF_C,
@@ -86,6 +106,7 @@ from .symbiosis import (
     match_waste_heat_symbiosis,
     reference_symbiosis_assets,
 )
+from .units_adapter import convert_energy_unit
 from .validation import filter_public_release, validate_records
 from .vocab import load_record_schema, load_sources, load_vocab
 from .web_export import export_web_bundle
@@ -95,7 +116,7 @@ from .wedge_report import (
     write_wedge_brief,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "BuildResult",
@@ -103,11 +124,15 @@ __all__ = [
     "CHEMICAL_REF_C",
     "ChainSummary",
     "ElectrificationOpportunity",
+    "EquipmentPointRecord",
     "LedgerRecord",
     "ParsedLedgerNotation",
     "PipelineConfig",
+    "PriceSnapshotRecord",
+    "ProjectCostRecord",
     "RECORD_COLUMNS",
     "SPEC_VERSION",
+    "ServiceBenchmarkRecord",
     "StageAggregate",
     "SymbiosisMatch",
     "ThermalAsset",
@@ -117,22 +142,32 @@ __all__ = [
     "__version__",
     "analyze_electrification_wedge",
     "blackbody_radiation_exergy_factor_c",
+    "break_even_input_price",
     "build_chain_views",
+    "build_companion_snapshot",
     "build_eu_industrial_heat_summary",
     "build_wedge_summary_payload",
     "carnot_exergy_factor_c",
     "classify_thermal_tier",
+    "compare_service_compatibility",
     "compute_blindness_index",
+    "compute_fuel_to_service_cost",
     "compute_quality",
+    "convert_energy_unit",
     "cooling_exergy_factor_c",
     "create_http_server",
     "evaluate_benchmark",
     "evaluate_dynamic_thermal_profile",
+    "evaluate_replacement_decision",
+    "evaluate_stranded_heat_pricing",
     "explain_distinguishability",
+    "export_companion_bundle",
+    "export_companion_csv",
     "export_excel_v02",
     "export_web_bundle",
     "extract_grid_intensity_map",
     "fetch_open_meteo_hourly",
+    "filter_public_companion",
     "filter_public_release",
     "format_notation",
     "format_plain_gloss",
@@ -155,6 +190,7 @@ __all__ = [
     "normalize_method_id",
     "parse_ledger_notation",
     "petela_solar_exergy_factor_c",
+    "query_companion_table",
     "query_sqlite",
     "read_csv",
     "read_jsonl",
@@ -180,6 +216,7 @@ __all__ = [
     "validate_records",
     "validate_state_pack",
     "verify_ledger_notation",
+    "write_companion_tables",
     "write_csv",
     "write_jsonl",
     "write_parquet",

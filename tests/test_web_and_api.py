@@ -32,7 +32,7 @@ def db_path(tmp_path_factory: pytest.TempPathFactory) -> Path:
         PipelineConfig(
             raw_dir=tmp / "empty_raw",
             output_dir=tmp / "out",
-            write_excel=False,
+            export_excel=False,
         )
     )
     return Path(res.artifacts["sqlite"])
