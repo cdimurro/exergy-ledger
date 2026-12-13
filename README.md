@@ -6,7 +6,7 @@ Conventional energy statistics tell you how many megawatt-hours were produced or
 
 **Exergy Ledger** exists to bridge this gap. It combines major public energy datasets with physical state metadata (temperature, pressure, phase, and fuel basis) and computes deterministic **exergy quality (`fx`)**, **accessible exergy (`MWh_ex`)**, and plain-language work equivalents across global, national, regional, industrial, and facility scales.
 
-> *Official Notation:* `1 MWh_th, fx = 0.170 [Th = 80 °C, T0 = 20 °C]`
+*Official Notation:* `1 MWh_th, fx = 0.170 [Th = 80 °C, T0 = 20 °C]`
 
 ---
 
