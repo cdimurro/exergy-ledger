@@ -54,6 +54,7 @@ dist/
 data/raw/*.csv
 data/raw/*.xlsx
 data/raw/*.zip
+data/raw/*.tar.gz
 data/raw/*.parquet
 data/published/*.sqlite
 data/published/*.sqlite3

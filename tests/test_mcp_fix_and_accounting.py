@@ -157,8 +157,12 @@ async def test_mcp_client_connects_in_memory_without_errors(tmp_path: Path):
     async with mcp.Client(server, raise_exceptions=True) as client:
         listed = await client.list_tools()
         names = {tool.name for tool in listed.tools}
-        assert len(names) == 12
-        assert "resolve_temperature_state" in names
+        assert len(names) == 14
+        assert {
+            "resolve_temperature_state",
+            "describe_ledger",
+            "summarize_ledger",
+        } <= names
         result = await client.call_tool(
             "resolve_temperature_state",
             {"process_key": "pasteurization", "energy_mwh": 10.0},

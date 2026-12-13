@@ -86,6 +86,7 @@ def _serialize(obj: Any) -> Any:
 def _records_filtered(
     db_path: Path, qs: dict[str, list[str]], *, default_limit: int = 100
 ) -> list[dict[str, Any]]:
+    year_raw = _p(qs, "year")
     return query_sqlite(
         db_path,
         geo_code=_p(qs, "geo"),
@@ -94,8 +95,15 @@ def _records_filtered(
         carrier=_p(qs, "carrier"),
         source_id=_p(qs, "source"),
         evidence_class=_p(qs, "evidence_class"),
+        fidelity_tier=_p(qs, "fidelity_tier"),
+        stream_type=_p(qs, "stream_type"),
+        year=int(year_raw) if year_raw is not None else None,
+        scope=_p(qs, "scope"),
         include_reference=_pbool(qs, "include_reference", True),
+        min_temp_c=_pfloat(qs, "min_temp_c"),
         max_temp_c=_pfloat(qs, "max_temp_c"),
+        canonical_only=_pbool(qs, "canonical_only", False),
+        global_reconciled_only=_pbool(qs, "global_reconciled_only", False),
         limit=_pint(qs, "limit", default_limit),
     )
 

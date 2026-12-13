@@ -259,8 +259,12 @@ def test_cli_resolve_http_resolve_and_12_tool_mcp(tmp_path: Path, capsys):
         async with Client(server, raise_exceptions=True) as client:
             tools = await client.list_tools()
             names = {t.name for t in tools.tools}
-            assert len(names) == 12
-            assert "resolve_temperature_state" in names
+            assert len(names) == 14
+            assert {
+                "resolve_temperature_state",
+                "describe_ledger",
+                "summarize_ledger",
+            } <= names
             res = await client.call_tool(
                 "resolve_temperature_state",
                 {"process_key": "pasteurization", "energy_mwh": 10.0},

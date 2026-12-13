@@ -156,7 +156,8 @@
     "license_verified": true,
     "redistributable": "Y",
     "url": "https://doi.org/10.17632/2mwc6x6kwb.1",
-    "status": "local_loader_ready"
+    "download_url": "https://data.mendeley.com/public-api/zip/2mwc6x6kwb/download/1",
+    "status": "ingested_live"
   },
   {
     "source_id": "SRC-HEAPO",
@@ -180,21 +181,21 @@
   {
     "source_id": "SRC-NREL-THERM",
     "name": "Manufacturing Thermal Energy Use in 2014",
-    "publisher": "McMillan, C. / National Renewable Energy Laboratory (NLR/OSTI 1570008)",
-    "geography": "United States (county and NAICS manufacturing resolution)",
-    "vintage": "2014 (published 2019; updated 2025)",
-    "description": "Estimated fuel combustion for process heating, boilers, and CHP by end use, temperature range, county FIPS, and facility employment size class.",
+    "publisher": "McMillan, C. / National Renewable Energy Laboratory (DOE/NREL/ALLIANCE, DOI 10.7799/1570008)",
+    "geography": "United States (50 states + DC, NAICS-3 manufacturing subsectors)",
+    "vintage": "2014 (published 2019; updated 2026)",
+    "description": "Estimated manufacturing fuel combustion for process heating, boilers, and CHP aggregated by US state, 3-digit NAICS, and 5 canonical process-temperature bands (<100, 100-200, 200-400, 400-1000, >1000 C).",
     "stages": [
-      "final",
-      "useful"
+      "final"
     ],
-    "temperature_detail": "Temperature range bins by end use and NAICS",
+    "temperature_detail": "5 canonical process-heat temperature bands (<100 C through >1000 C)",
     "expected_evidence_class": "Bounded",
-    "license": "CC-BY-4.0",
-    "license_verified": false,
+    "license": "DOE-NREL-Open-Data",
+    "license_verified": true,
     "redistributable": "Y",
-    "url": "https://www.osti.gov/dataexplorer/biblio/dataset/1570008",
-    "status": "local_loader_ready"
+    "url": "https://data.nlr.gov/submissions/118",
+    "download_url": "https://data.nlr.gov/system/files/118/mfg_eu_temps_20191003.tar.gz",
+    "status": "ingested_live"
   },
   {
     "source_id": "SRC-IEA",

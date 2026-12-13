@@ -23,18 +23,22 @@ from .storage import query_sqlite
 from .vocab import load_sources
 
 INSTRUCTIONS = (
-    "Query the open glocal Exergy Ledger (v0.2). Always report energy quantity and energy "
-    "quality (fx, accessible_exergy_mwh, T0, and fidelity_tier) together. Keep empirical "
-    "observations separate from deterministic reference calculations "
-    "(data_quality_flag='reference_calculation') and preserve bounded intervals "
+    "Query the open glocal Exergy Ledger (v0.3). Call describe_ledger first to see safe "
+    "views and scopes, and use summarize_ledger or scope='global_reconciled'/'canonical_leaf' "
+    "to avoid double-counting. Always report energy quantity and energy quality "
+    "(fx, accessible_exergy_mwh, T0, and fidelity_tier) together, keep empirical rows "
+    "separate from reference_calculation rows, and preserve bounded intervals "
     "(including open-ended >1000 C bins)."
 )
 _FX_FIELDS = ("fx", "fx_low", "fx_high")
 _OPPORTUNITY_SQL = (
-    "SELECT geo_code, sector_code, source_label, period_start, source_c, source_c_min, "
-    "source_c_max, energy_mwh, fx, fx_low, fx_high, accessible_exergy_mwh, "
-    "accessible_exergy_mwh_low, accessible_exergy_mwh_high, notation, source_id "
-    "FROM v_empirical_records WHERE {clauses} ORDER BY energy_mwh DESC LIMIT ?"
+    "SELECT e.geo_code, e.sector_code, e.source_label, e.period_start, e.source_c, "
+    "e.source_c_min, e.source_c_max, e.energy_mwh, e.fx, e.fx_low, e.fx_high, "
+    "e.accessible_exergy_mwh, e.accessible_exergy_mwh_low, "
+    "e.accessible_exergy_mwh_high, e.notation, e.source_id "
+    "FROM v_empirical_records e "
+    "JOIN record_scope s ON s.record_id = e.record_id "
+    "WHERE {clauses} ORDER BY e.energy_mwh DESC LIMIT ?"
 )
 
 
@@ -98,6 +102,11 @@ def create_mcp_server(
         carrier: str | None = None,
         source_id: str | None = None,
         evidence_class: str | None = None,
+        fidelity_tier: str | None = None,
+        stream_type: str | None = None,
+        year: int | None = None,
+        scope: str | None = None,
+        min_temp_c: float | None = None,
         max_temp_c: float | None = None,
         include_reference: bool = False,
         limit: int = 25,
@@ -105,18 +114,26 @@ def create_mcp_server(
         """Query physical-state energy and exergy records from the SQLite ledger."""
         if not target_db.exists():
             return _missing()
-        rows = query_sqlite(
-            target_db,
-            geo_code=geo_code,
-            sector_code=sector_code,
-            stage=stage,
-            carrier=carrier,
-            source_id=source_id,
-            evidence_class=evidence_class,
-            include_reference=include_reference,
-            max_temp_c=max_temp_c,
-            limit=max(1, min(limit, 500)),
-        )
+        try:
+            rows = query_sqlite(
+                target_db,
+                geo_code=geo_code,
+                sector_code=sector_code,
+                stage=stage,
+                carrier=carrier,
+                source_id=source_id,
+                evidence_class=evidence_class,
+                fidelity_tier=fidelity_tier,
+                stream_type=stream_type,
+                year=year,
+                scope=scope,
+                include_reference=include_reference,
+                min_temp_c=min_temp_c,
+                max_temp_c=max_temp_c,
+                limit=max(1, min(limit, 500)),
+            )
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
         return {"ok": True, "count": len(rows), "records": rows}
 
     @server.tool()
@@ -150,23 +167,26 @@ def create_mcp_server(
         max_temp_c: float = 400.0,
         geo_code: str | None = None,
         sector_code: str | None = None,
+        exclude_aggregates: bool = True,
         limit: int = 25,
     ) -> dict[str, Any]:
         """Find low/medium-temperature useful industrial heat suited for heat pumps and electrification."""
         if not target_db.exists():
             return _missing()
         clauses = [
-            "stage = 'useful'",
-            "stream_type = 'heat'",
-            "((source_c IS NOT NULL AND source_c <= ?) OR "
-            "(source_c_max IS NOT NULL AND source_c_max <= ?))",
+            "e.stage = 'useful'",
+            "e.stream_type = 'heat'",
+            "((e.source_c IS NOT NULL AND e.source_c <= ?) OR "
+            "(e.source_c_max IS NOT NULL AND e.source_c_max <= ?))",
         ]
         params: list[Any] = [max_temp_c, max_temp_c]
+        if exclude_aggregates and not geo_code:
+            clauses.append("s.is_geo_aggregate = 0")
         if geo_code:
-            clauses.append("geo_code = ?")
+            clauses.append("e.geo_code = ?")
             params.append(geo_code)
         if sector_code:
-            clauses.append("sector_code = ?")
+            clauses.append("e.sector_code = ?")
             params.append(sector_code)
         params.append(max(1, min(limit, 200)))
         conn = sqlite3.connect(target_db)
@@ -349,6 +369,10 @@ def create_mcp_server(
 
         bench = load_benchmark()
         return {"ok": True, **evaluate_benchmark(run_reference_solver(bench), bench)}
+
+    from ._mcp_discovery import register_discovery_tools
+
+    register_discovery_tools(server, target_db)
 
     from ._mcp_companion_tools import has_companion_tables, register_companion_tools
 

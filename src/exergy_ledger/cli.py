@@ -191,7 +191,12 @@ def _cmd_query(args: argparse.Namespace) -> int:
         carrier=args.carrier,
         source_id=args.source,
         evidence_class=args.evidence_class,
+        fidelity_tier=args.fidelity_tier,
+        stream_type=args.stream_type,
+        year=args.year,
+        scope=args.scope,
         include_reference=not args.exclude_reference,
+        min_temp_c=args.min_temp_c,
         max_temp_c=args.max_temp_c,
         limit=args.limit,
     )
@@ -322,7 +327,7 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--raw-dir", default="data/raw")
     b.add_argument("--output-dir", default="data/published")
     b.add_argument("--sink-c", type=float, default=CANONICAL_T0_C)
-    b.add_argument("--years", default="2020,2021,2022,2023,2024,2025")
+    b.add_argument("--years", default="2022,2023,2024,2025")
     b.add_argument("--include-regions", action="store_true")
     b.add_argument("--no-reference-physics", action="store_true")
     b.add_argument("--xai4heat-csv")
@@ -366,6 +371,22 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--carrier")
     q.add_argument("--source")
     q.add_argument("--evidence-class")
+    q.add_argument("--fidelity-tier")
+    q.add_argument("--stream-type")
+    q.add_argument("--year", type=int)
+    q.add_argument(
+        "--scope",
+        choices=(
+            "all",
+            "canonical_leaf",
+            "global_reconciled",
+            "macro_balances",
+            "facility_audit",
+            "sector_thermal",
+            "reference",
+        ),
+    )
+    q.add_argument("--min-temp-c", type=float)
     q.add_argument("--max-temp-c", type=float)
     q.add_argument("--exclude-reference", action="store_true")
     q.add_argument("--limit", type=int, default=25)

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
+from ._sqlite_analytics_views import ANALYTICS_VIEWS as ANALYTICS_VIEWS
+
 # Chain flat-dict columns stored as INTEGER: boolean flags plus the stage count.
 FLAG_SUFFIXES: tuple[str, ...] = ("has_open_upper",)
 CHAIN_INT_SUFFIXES: tuple[str, ...] = (*FLAG_SUFFIXES, "stage_count")

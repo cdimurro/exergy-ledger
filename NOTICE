@@ -15,10 +15,37 @@ and open-licensed energy data compiled with per-row attribution:
    Ember Energy Research CIC.
    https://ember-energy.org/data/yearly-electricity-data/
 
-3. U.S. EPA eGRID 2023 Summary Tables, Revision 2 (U.S. Government Public Data)
+3. Eurostat Complete Energy Balances (nrg_bal_c) (CC-BY-4.0)
+   Eurostat, European Commission.
+   https://ec.europa.eu/eurostat/databrowser/view/nrg_bal_c/default/table
+
+4. U.S. EPA eGRID 2023 Summary Tables, Revision 2 (U.S. Government Public Data)
    U.S. Environmental Protection Agency.
    https://www.epa.gov/egrid/summary-data
 
-4. Proprietary datasets (IEA Energy Balances, Energy Institute Statistical Review)
+5. U.S. EIA State Energy Data System (SEDS) (U.S. Government Public Data)
+   U.S. Energy Information Administration.
+   https://www.eia.gov/state/seds/
+
+6. U.S. DOE Industrial Training and Assessment Centers (ITAC/IAC) Database
+   (U.S. Government Public Data)
+   U.S. Department of Energy / Rutgers University.
+   https://itac.university/download
+
+7. XAI4HEAT SCADA Dataset 2024 (CC-BY-4.0)
+   Cvetkovic, S., Zdravkovic, M., & Ignjatovic, M. (2024).
+   XAI4HEAT SCADA Dataset 2024 (v1). Mendeley Data.
+   https://doi.org/10.17632/2mwc6x6kwb.1
+
+8. Manufacturing Thermal Energy Use in 2014 (DOE/NREL/ALLIANCE Open Data)
+   McMillan, C. (2019). Manufacturing Thermal Energy Use in 2014.
+   NLR Data Catalog, National Renewable Energy Laboratory.
+   https://doi.org/10.7799/1570008
+   Notice: The National Renewable Energy Laboratory (NREL) is operated for the
+   U.S. Department of Energy (DOE) by Alliance for Sustainable Energy, LLC
+   ("Alliance"). Credited to DOE/NREL/ALLIANCE. Provided "AS IS" without
+   warranty; DOE/NREL/ALLIANCE names are not used for endorsement.
+
+9. Proprietary datasets (IEA Energy Balances, Energy Institute Statistical Review)
    are NOT distributed with this repository. Only schema-mapping adapters are
    provided for local, user-licensed files.

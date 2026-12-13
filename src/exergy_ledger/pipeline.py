@@ -24,8 +24,10 @@ from .ingesters import (
     ingest_eurostat_nrg_bal,
     ingest_heapo_csv,
     ingest_industry_heat_eu,
+    ingest_nrel_thermal_archive,
     ingest_nrel_thermal_csv,
     ingest_xai4heat_csv,
+    ingest_xai4heat_zip,
 )
 from .models import LedgerRecord, ValidationReport
 from .recompute import recompute_records_t0
@@ -42,6 +44,8 @@ RAW_FILENAMES: dict[str, str] = {
     "SRC-EUROSTAT": "eurostat_nrg_bal_c_2022_latest.csv",
     "SRC-EIA-SEDS": "eia_seds_use_all_btu.csv",
     "SRC-DOE-ITAC": "doe_itac_database.zip",
+    "SRC-XAI4HEAT": "xai4heat_scada_2024.zip",
+    "SRC-NREL-THERM": "nrel_mfg_thermal_2014.tar.gz",
 }
 
 
@@ -52,10 +56,11 @@ class PipelineConfig:
     raw_dir: Path
     output_dir: Path
     sink_c: float = CANONICAL_T0_C
-    ember_years: tuple[int, ...] | None = (2020, 2021, 2022, 2023, 2024, 2025)
+    ember_years: tuple[int, ...] | None = (2022, 2023, 2024, 2025)
     eurostat_years: tuple[int, ...] | None = (2022, 2023, 2024)
     seds_years: tuple[int, ...] | None = (2022, 2023, 2024)
     doe_itac_min_fy: int = 2020
+    doe_itac_max_fy: int | None = 2026
     include_ember_regions: bool = False
     include_reference_physics: bool = True
     xai4heat_csv: Path | None = None
@@ -230,7 +235,11 @@ def _ingest_all(config: PipelineConfig) -> tuple[list[LedgerRecord], dict[str, i
 
     itac_path = config.raw_dir / RAW_FILENAMES["SRC-DOE-ITAC"]
     if itac_path.exists():
-        rows = ingest_doe_itac(itac_path, min_fy=config.doe_itac_min_fy)
+        rows = ingest_doe_itac(
+            itac_path,
+            min_fy=config.doe_itac_min_fy,
+            max_fy=config.doe_itac_max_fy,
+        )
         all_records.extend(rows)
         counts["SRC-DOE-ITAC"] = len(rows)
 
@@ -238,6 +247,12 @@ def _ingest_all(config: PipelineConfig) -> tuple[list[LedgerRecord], dict[str, i
         rows = ingest_xai4heat_csv(config.xai4heat_csv)
         all_records.extend(rows)
         counts["SRC-XAI4HEAT"] = len(rows)
+    else:
+        xai_zip = config.raw_dir / RAW_FILENAMES["SRC-XAI4HEAT"]
+        if xai_zip.exists():
+            rows = ingest_xai4heat_zip(xai_zip)
+            all_records.extend(rows)
+            counts["SRC-XAI4HEAT"] = len(rows)
 
     if config.heapo_csv and config.heapo_csv.exists():
         rows = ingest_heapo_csv(config.heapo_csv)
@@ -248,6 +263,12 @@ def _ingest_all(config: PipelineConfig) -> tuple[list[LedgerRecord], dict[str, i
         rows = ingest_nrel_thermal_csv(config.nrel_thermal_csv, sink_c=config.sink_c)
         all_records.extend(rows)
         counts["SRC-NREL-THERM"] = len(rows)
+    else:
+        nrel_tar = config.raw_dir / RAW_FILENAMES["SRC-NREL-THERM"]
+        if nrel_tar.exists():
+            rows = ingest_nrel_thermal_archive(nrel_tar, sink_c=config.sink_c)
+            all_records.extend(rows)
+            counts["SRC-NREL-THERM"] = len(rows)
 
     return all_records, counts
 

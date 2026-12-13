@@ -178,7 +178,11 @@ def ingest_doe_itac(
     ret_date = retrieved_date or date.today().isoformat()
     header, rows = _iter_assess_rows(zip_or_xlsx_path)
     col = {name: i for i, name in enumerate(header)}
-    other_idxs = [col[c] for c in _OTHER_FUEL_COLS if c in col]
+    other_pairs = [
+        (col[c], col.get(c.replace("_usage", "_cost")))
+        for c in _OTHER_FUEL_COLS
+        if c in col
+    ]
 
     records: list[LedgerRecord] = []
     seen_chains: set[str] = set()
@@ -215,7 +219,17 @@ def ingest_doe_itac(
         e2_val = (
             _pos_float(row[col["E2_plant_usage"]]) if "E2_plant_usage" in col else None
         )
-        other_vals = [v for i in other_idxs if (v := _pos_float(row[i])) is not None]
+        other_vals = []
+        for u_idx, c_idx in other_pairs:
+            v = _pos_float(row[u_idx])
+            if v is None:
+                continue
+            # DOE ITAC auditors enter literal 1 MMBtu as a form sentinel when only dollar
+            # cost is known for non-metered industrial gases (E11) or other energy (E12).
+            cost_val = _pos_float(row[c_idx]) if c_idx is not None else None
+            if v == 1.0 and cost_val is not None and cost_val >= 50.0:
+                continue
+            other_vals.append(v)
         other_sum = sum(other_vals) if other_vals else None
 
         if deduplicate_assessments:
