@@ -728,7 +728,9 @@ def main() -> int:
         "cases": cases,
     }
     OUT.write_text(
-        json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
 
     def digest(rows: list[dict[str, Any]]) -> str:
@@ -749,10 +751,14 @@ def main() -> int:
                 "sha256": digest([c for c in cases if c["split"] == "test"]),
             },
         },
-        "file_sha256": hashlib.sha256(OUT.read_bytes()).hexdigest(),
+        "file_sha256": hashlib.sha256(
+            OUT.read_bytes().replace(b"\r\n", b"\n")
+        ).hexdigest(),
     }
     MANIFEST.write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
     print(f"wrote {OUT.name}: {len(dev)} dev / {len(test)} test")
     print(f"wrote {MANIFEST.name}")

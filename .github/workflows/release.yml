@@ -23,7 +23,7 @@ jobs:
 
       - name: Install package, dev, and build tools
         run: |
-          python -m pip install -e ".[dev]"
+          python -m pip install -e ".[dev,kernel,fluids]"
           python -m pip install build
 
       - name: Run lint and test suite

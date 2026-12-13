@@ -58,6 +58,8 @@ dev = [
   "jsonschema>=4.23",
   "ruff>=0.12",
   "mcp>=1.20",
+  "quantity-and-quality>=0.13.3",
+  "CoolProp>=6.6",
 ]
 
 [project.scripts]

@@ -23,9 +23,14 @@ def score(task: tasks.Task, fixture: str) -> verifier.Grade:
 
 
 def test_gold_scores_exactly_one() -> None:
-    """40 seeds x 7 families: a correct answer must never lose a point."""
+    """40 seeds x available families: a correct answer must never lose a point."""
+    families = (
+        tasks.FAMILIES
+        if LEDGER is not None
+        else tuple(f for f in tasks.FAMILIES if f != "ledger_query")
+    )
     for seed in range(40):
-        for family in tasks.FAMILIES:
+        for family in families:
             task = tasks.generate_task(family, seed * 7919 + 13, LEDGER)
             grade = score(task, "gold")
             assert grade.score == pytest.approx(1.0), (task.task_id, grade.to_dict())

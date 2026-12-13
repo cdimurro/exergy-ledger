@@ -52,7 +52,8 @@ def test_manifest_hashes_match_the_cases() -> None:
         assert recorded["cases"] == len(rows)
         assert recorded["sha256"] == _digest(rows)
     assert (
-        MANIFEST["file_sha256"] == hashlib.sha256(BENCH_PATH.read_bytes()).hexdigest()
+        MANIFEST["file_sha256"]
+        == hashlib.sha256(BENCH_PATH.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     )
 
 
