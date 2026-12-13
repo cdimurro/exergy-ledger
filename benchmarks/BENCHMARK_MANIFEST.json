@@ -1,5 +1,39 @@
 {
   "benchmark_id": "exergy-qa-v3",
+  "benchmarks": {
+    "exergy-qa-v3": {
+      "benchmark_id": "exergy-qa-v3",
+      "case_count": 30,
+      "file_sha256": "bea201a8b27f3e69c7d0180affa10dbdab961f12583168b24ec11b86b1bb81e4",
+      "splits": {
+        "dev": {
+          "cases": 21,
+          "sha256": "e3d4cf6344f5ba2382d7447f9d7fc702c9b9cdbb7edb5d088c9d25e03aa9a8b2"
+        },
+        "test": {
+          "cases": 9,
+          "sha256": "6f69cecbd8ddbf564374ace9ff86236137cbd34847c39a144f58462c0abe9013"
+        }
+      },
+      "version": "3.0.0"
+    },
+    "exergy-qa-v4": {
+      "benchmark_id": "exergy-qa-v4",
+      "case_count": 44,
+      "file_sha256": "a1c212ff5766606e03afa7f89eab9cd53603ea7bc5d4853a20cb9ecf09a166fc",
+      "splits": {
+        "dev": {
+          "cases": 30,
+          "sha256": "d90720885fd5aef5777fb6194580fb5e43d27ad761b28dee4693cd3365ae8e8d"
+        },
+        "test": {
+          "cases": 14,
+          "sha256": "73540fff05f082a86b568817b926133802daecacebc484f6579a981fe234de71"
+        }
+      },
+      "version": "4.0.0"
+    }
+  },
   "case_count": 30,
   "file_sha256": "bea201a8b27f3e69c7d0180affa10dbdab961f12583168b24ec11b86b1bb81e4",
   "splits": {

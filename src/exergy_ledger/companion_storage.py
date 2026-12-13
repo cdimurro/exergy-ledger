@@ -9,30 +9,52 @@ from dataclasses import fields
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from .biosphere_companion import (
+    BIOSPHERE_FLOORS_VIEW,
+    BIOSPHERE_TABLES,
+    INDUSTRIAL_BIOSPHERE_INTERFACE_VIEW,
+)
 from .companion_models import (
     EquipmentPointRecord,
     PriceSnapshotRecord,
     ProjectCostRecord,
     ServiceBenchmarkRecord,
 )
+from .materials_companion import (
+    CIRCULARITY_HEADROOM_VIEW,
+    MATERIAL_TABLES,
+)
 
 # Companion table name -> (model, primary key) plus the public views it owns.
-COMPANION_TABLES: dict[str, tuple[type, str]] = {
+_CLASSIC_TABLES: dict[str, tuple[type, str]] = {
     "price_snapshots": (PriceSnapshotRecord, "price_id"),
     "service_benchmarks": (ServiceBenchmarkRecord, "service_id"),
     "equipment_points": (EquipmentPointRecord, "equipment_id"),
     "project_costs": (ProjectCostRecord, "project_id"),
 }
+COMPANION_TABLES: dict[str, tuple[type, str]] = {
+    **_CLASSIC_TABLES,
+    **MATERIAL_TABLES,
+    **BIOSPHERE_TABLES,
+}
 PUBLIC_VIEWS: dict[str, str] = {
     "v_public_price_snapshots": "price_snapshots",
     "v_public_project_costs": "project_costs",
+    "v_public_material_streams": "material_streams",
+    "v_public_waste_feedstock_matches": "waste_feedstock_matches",
+    "v_public_biosphere_stocks": "biosphere_stocks",
+    "v_public_restoration_benchmarks": "restoration_benchmarks",
 }
-_INT_FIELDS = frozenset({"fy"})
+_INT_FIELDS = frozenset({"fy", "year"})
 _TEXT_SORT: dict[str, str] = {
     "price_snapshots": "geo_code, carrier, effective_start, price_id",
     "service_benchmarks": "service_id",
     "equipment_points": "equipment_id",
     "project_costs": "geo_code, measure_code, fy, project_id",
+    "material_streams": "material_code, grade_wt_pct, stream_id",
+    "waste_feedstock_matches": "material_code, target_application, match_id",
+    "biosphere_stocks": "biome_type, geo_code, stock_id",
+    "restoration_benchmarks": "intervention_type, restoration_id",
 }
 _CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
@@ -90,35 +112,112 @@ def write_companion_tables(
     services: Iterable[Any] = (),
     equipment: Iterable[Any] = (),
     projects: Iterable[Any] = (),
+    material_streams: Iterable[Any] = (),
+    waste_matches: Iterable[Any] = (),
+    biosphere_stocks: Iterable[Any] = (),
+    restoration_benchmarks: Iterable[Any] = (),
 ) -> dict[str, int]:
-    """Add or replace only the four companion tables and their public views.
+    """Add or replace only the companion tables and their public views.
 
     ``records``, ``sources``, ``chains`` and the existing Ledger views are left
-    exactly as they are; companion rows join them by stable IDs.
+    exactly as they are; companion rows join them by stable IDs. The four cost
+    tables are always (re)created so older callers see the same schema. The
+    material and biosphere tables are created only when rows are supplied, so a
+    database that does not use them carries no empty companion tables and
+    ``counts`` keeps its original four keys.
     """
     path = Path(db_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
+    classic = {
         "price_snapshots": list(prices),
         "service_benchmarks": list(services),
         "equipment_points": list(equipment),
         "project_costs": list(projects),
     }
+    extended = {
+        "material_streams": list(material_streams),
+        "waste_feedstock_matches": list(waste_matches),
+        "biosphere_stocks": list(biosphere_stocks),
+        "restoration_benchmarks": list(restoration_benchmarks),
+    }
+    return _write_groups(
+        db_path, {**classic, **{k: v for k, v in extended.items() if v}}
+    )
+
+
+def write_extended_companions(
+    db_path: Path,
+    *,
+    material_streams: Iterable[Any] = (),
+    waste_matches: Iterable[Any] = (),
+    biosphere_stocks: Iterable[Any] = (),
+    restoration_benchmarks: Iterable[Any] = (),
+) -> dict[str, int]:
+    """Write only the material and biosphere companion tables and their views.
+
+    Unlike :func:`write_companion_tables`, this never creates the classic cost
+    tables, so a standard build does not gain empty companion tables it has no
+    rows for.
+    """
+    groups = {
+        "material_streams": list(material_streams),
+        "waste_feedstock_matches": list(waste_matches),
+        "biosphere_stocks": list(biosphere_stocks),
+        "restoration_benchmarks": list(restoration_benchmarks),
+    }
+    payload = {k: v for k, v in groups.items() if v}
+    if not payload:
+        return {}
+    return _write_groups(db_path, payload)
+
+
+def _write_groups(db_path: Path, payload: dict[str, list[Any]]) -> dict[str, int]:
+    """Create/replace the given companion tables, their indexes, and safe views."""
+    path = Path(db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path)
     try:
         counts: dict[str, int] = {}
         for table, rows in payload.items():
             model, pk = COMPANION_TABLES[table]
             counts[table] = _write_table(conn, table, model, pk, rows)
+        written = set(counts)
         for view, source in PUBLIC_VIEWS.items():
-            conn.execute(
-                f"CREATE VIEW {view} AS SELECT * FROM {source} "
-                "WHERE redistributable = 'Y' AND data_quality_flag != 'example'"
-            )
+            if source in written:
+                conn.execute(
+                    f"CREATE VIEW {view} AS SELECT * FROM {source} "
+                    "WHERE redistributable = 'Y' AND data_quality_flag != 'example'"
+                )
+        for view_sql in (
+            CIRCULARITY_HEADROOM_VIEW,
+            BIOSPHERE_FLOORS_VIEW,
+            INDUSTRIAL_BIOSPHERE_INTERFACE_VIEW,
+        ):
+            conn.execute(f"DROP VIEW IF EXISTS {_view_name(view_sql)}")
+            if _view_dependencies(view_sql) <= written | {"records"}:
+                conn.execute(view_sql)
         conn.commit()
         return counts
     finally:
         conn.close()
+
+
+def _view_name(view_sql: str) -> str:
+    """The name declared by a CREATE VIEW statement."""
+    tokens = view_sql.split()
+    return tokens[tokens.index("VIEW") + 1]
+
+
+def _view_dependencies(view_sql: str) -> set[str]:
+    """Companion/Ledger tables a curated view reads (declared explicitly)."""
+    return _VIEW_DEPENDENCIES.get(_view_name(view_sql), set())
+
+
+_VIEW_DEPENDENCIES: dict[str, set[str]] = {
+    "v_circularity_headroom": {"waste_feedstock_matches"},
+    "v_biosphere_restoration_floors": {"restoration_benchmarks"},
+    "v_industrial_biosphere_interface": {"biosphere_stocks", "records"},
+}
 
 
 def query_companion_table(

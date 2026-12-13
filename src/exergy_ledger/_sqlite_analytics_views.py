@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-LEDGER_CATALOG_VIEW = """
+from ._sqlite_matching_views import MATCHING_CATALOG_ROWS, MATCHING_VIEWS
+
+LEDGER_CATALOG_VIEW = (
+    """
 CREATE VIEW v_ledger_catalog AS
 SELECT 'records' AS object_name, 'table' AS object_type, 0 AS safe_to_sum,
        'record' AS granularity,
@@ -65,6 +68,8 @@ SELECT 'v_reference_chains', 'view', 0, 'reference_record',
        'Deterministic physical reference calculations (geo_code = REF, non-empirical).',
        'Thermodynamic verification and textbook benchmark comparisons.'
 """
+    + MATCHING_CATALOG_ROWS
+)
 
 SOURCE_SUMMARY_VIEW = """
 CREATE VIEW v_source_summary AS
@@ -229,4 +234,5 @@ ANALYTICS_VIEWS: tuple[str, ...] = (
     COUNTRY_SUMMARY_VIEW,
     INDUSTRIAL_HEAT_BANDS_VIEW,
     GRID_ELECTRICITY_LATEST_VIEW,
+    *MATCHING_VIEWS,
 )

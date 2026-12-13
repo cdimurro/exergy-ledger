@@ -1,0 +1,935 @@
+{
+  "benchmark_id": "exergy-qa-v4",
+  "cases": [
+    {
+      "answer_type": "float",
+      "category": "carnot_isothermal",
+      "expected": 0.169899476,
+      "id": "CARNOT-01",
+      "oracle": "closed_form",
+      "params": {
+        "sink_c": 20.0,
+        "source_c": 80.0
+      },
+      "prompt": "Compute the isothermal exergy factor fx for heat at 80 C relative to T0 = 20 C.",
+      "provenance_note": "1 - 293.15/353.15",
+      "split": "dev",
+      "task": "carnot_isothermal",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "float",
+      "category": "carnot_isothermal",
+      "expected": 0.214390996,
+      "id": "CARNOT-02",
+      "oracle": "closed_form",
+      "params": {
+        "sink_c": 20.0,
+        "source_c": 100.0
+      },
+      "prompt": "Compute the isothermal exergy factor fx for heat at 100 C relative to T0 = 20 C.",
+      "provenance_note": "1 - 293.15/373.15",
+      "split": "dev",
+      "task": "carnot_isothermal",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "float",
+      "category": "carnot_isothermal",
+      "expected": 0.358906047,
+      "id": "CARNOT-03",
+      "oracle": "closed_form",
+      "params": {
+        "sink_c": 20.0,
+        "source_c": 184.115270847
+      },
+      "prompt": "Compute the isothermal exergy factor fx for saturated steam at 10 bar gauge relative to T0 = 20 C. Convert gauge pressure to absolute pressure before evaluating the saturation state.",
+      "provenance_note": "11.01325 bar abs -> IAPWS-IF97 Tsat -> 1 - T0/Tsat",
+      "split": "dev",
+      "task": "carnot_isothermal",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "float",
+      "category": "carnot_isothermal",
+      "expected": 0.557082374,
+      "id": "CARNOT-04",
+      "oracle": "closed_form",
+      "params": {
+        "sink_c": 25.0,
+        "source_c": 400.0
+      },
+      "prompt": "Compute the isothermal exergy factor fx for heat at 400 C relative to T0 = 25 C.",
+      "provenance_note": "1 - 298.15/673.15",
+      "split": "test",
+      "task": "carnot_isothermal",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "float",
+      "category": "sensible_logmean",
+      "expected": 0.145466917,
+      "id": "SENS-01",
+      "oracle": "closed_form",
+      "params": {
+        "return_c": 60.0,
+        "sink_c": 20.0,
+        "source_c": 80.0
+      },
+      "prompt": "Compute the integrated sensible-heat exergy factor fx for a hydronic loop supplied at 80 C with a 60 C return, at T0 = 20 C.",
+      "provenance_note": "1 - T0*ln(Ts/Tr)/(Ts-Tr)",
+      "split": "dev",
+      "task": "sensible_logmean",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "float",
+      "category": "sensible_logmean",
+      "expected": 0.188120898,
+      "id": "SENS-02",
+      "oracle": "closed_form",
+      "params": {
+        "return_c": 49.0,
+        "sink_c": 0.0,
+        "source_c": 78.0
+      },
+      "prompt": "Compute the integrated sensible-heat exergy factor fx for a district heating loop supplied at 78 C with a 49 C return, at T0 = 0 C.",
+      "provenance_note": "1 - T0*ln(Ts/Tr)/(Ts-Tr)",
+      "split": "test",
+      "task": "sensible_logmean",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "bool",
+      "category": "sensible_logmean",
+      "expected": true,
+      "id": "SENS-03",
+      "oracle": "closed_form",
+      "params": {
+        "return_c": 60.0,
+        "sink_c": 20.0,
+        "source_c": 80.0
+      },
+      "prompt": "For the same 80 C supply and 60 C return at T0 = 20 C, is the integrated sensible exergy factor strictly less than the isothermal factor at the 80 C supply temperature?",
+      "provenance_note": "sensible 0.145524 is strictly below the isothermal 0.169899",
+      "split": "dev",
+      "task": "sensible_lt_carnot"
+    },
+    {
+      "answer_type": "float",
+      "category": "cooling_below_ambient",
+      "expected": 0.082098876,
+      "id": "COOL-01",
+      "oracle": "closed_form",
+      "params": {
+        "ambient_sink_c": 30.0,
+        "cold_service_c": 7.0
+      },
+      "prompt": "Compute the below-ambient cooling exergy factor fx for chilled water at 7 C rejected to a 30 C ambient sink.",
+      "provenance_note": "Ta/Tc - 1",
+      "split": "dev",
+      "task": "cooling_below_ambient",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "float",
+      "category": "cooling_below_ambient",
+      "expected": 0.177760221,
+      "id": "COOL-02",
+      "oracle": "closed_form",
+      "params": {
+        "ambient_sink_c": 25.0,
+        "cold_service_c": -20.0
+      },
+      "prompt": "Compute the below-ambient cooling exergy factor fx for cold storage held at -20 C against a 25 C ambient sink.",
+      "provenance_note": "Ta/Tc - 1 with Tc = 253.15 K",
+      "split": "test",
+      "task": "cooling_below_ambient",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "float",
+      "category": "cooling_below_ambient",
+      "expected": 0.128134725,
+      "id": "COOL-03",
+      "oracle": "closed_form",
+      "params": {
+        "ambient_sink_c": 35.0,
+        "cold_service_c": 0.0
+      },
+      "prompt": "Compute the below-ambient cooling exergy factor fx for a 0 C refrigeration load against a 35 C ambient sink.",
+      "provenance_note": "Ta/Tc - 1 with Tc = 273.15 K",
+      "split": "dev",
+      "task": "cooling_below_ambient",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "float",
+      "category": "fuel_basis_and_solar",
+      "expected": 0.93,
+      "id": "FUEL-01",
+      "oracle": "declared",
+      "params": {
+        "carrier": "methane",
+        "energy_basis": "HHV"
+      },
+      "prompt": "Return the canonical chemical exergy factor fx for methane on an HHV basis.",
+      "provenance_note": "quantity-and-quality preset at T_chem = 25 C; not derivable",
+      "split": "dev",
+      "task": "fuel_lookup",
+      "tolerance": 0.005
+    },
+    {
+      "answer_type": "float",
+      "category": "fuel_basis_and_solar",
+      "expected": 1.04,
+      "id": "FUEL-02",
+      "oracle": "declared",
+      "params": {
+        "carrier": "methane",
+        "energy_basis": "LHV"
+      },
+      "prompt": "Return the canonical chemical exergy factor fx for methane on an LHV basis.",
+      "split": "dev",
+      "task": "fuel_lookup",
+      "tolerance": 0.005
+    },
+    {
+      "answer_type": "dict",
+      "category": "fuel_basis_and_solar",
+      "expected": {
+        "HHV": 0.83,
+        "LHV": 0.98
+      },
+      "id": "FUEL-03",
+      "oracle": "declared",
+      "params": {
+        "bases": [
+          "HHV",
+          "LHV"
+        ],
+        "carrier": "hydrogen"
+      },
+      "prompt": "Return the canonical chemical exergy factors for hydrogen on both HHV and LHV bases.",
+      "split": "test",
+      "task": "fuel_basis_pair",
+      "tolerance": 0.005
+    },
+    {
+      "answer_type": "float",
+      "category": "fuel_basis_and_solar",
+      "expected": 0.93235481,
+      "id": "PETELA-04",
+      "oracle": "closed_form",
+      "params": {
+        "sink_c": 20.0
+      },
+      "prompt": "Compute the Petela (2003) undiluted solar radiation exergy factor fx at T0 = 20 C.",
+      "provenance_note": "1 - 4/3 r + 1/3 r^4 with r = 293.15/5778; supersedes the v0.2 value 0.932372, which was 1.7e-5 high",
+      "split": "dev",
+      "task": "petela_solar",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "dict",
+      "category": "bounded_and_open_bins",
+      "expected": {
+        "fx_high": 0.564510139,
+        "fx_high_open": false,
+        "fx_low": 0.214390996
+      },
+      "id": "BIN-01",
+      "oracle": "closed_form",
+      "params": {
+        "sink_c": 20.0,
+        "source_c_max": 400.0,
+        "source_c_min": 100.0
+      },
+      "prompt": "Compute the exergy-factor interval (fx_low, fx_high, fx_high_open) for a process-heat bin spanning 100 C to 400 C at T0 = 20 C.",
+      "provenance_note": "Carnot bounds at the two bin edges: 1 - T0/373.15 and 1 - T0/673.15",
+      "split": "dev",
+      "task": "bounded_bin",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "dict",
+      "category": "bounded_and_open_bins",
+      "expected": {
+        "fx_high": 0.214390996,
+        "fx_high_open": false,
+        "fx_low": 0.0
+      },
+      "id": "BIN-02",
+      "oracle": "closed_form",
+      "params": {
+        "sink_c": 20.0,
+        "source_c_max": 100.0,
+        "source_c_min": 20.0
+      },
+      "prompt": "Compute the exergy-factor interval for a process-heat bin spanning 20 C to 100 C at T0 = 20 C.",
+      "provenance_note": "lower bound sits at the dead state, so fx_low is exactly 0",
+      "split": "test",
+      "task": "bounded_bin",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "dict",
+      "category": "bounded_and_open_bins",
+      "expected": {
+        "fx_high": null,
+        "fx_high_open": true,
+        "fx_low": 0.769744335
+      },
+      "id": "BIN-03",
+      "oracle": "closed_form",
+      "params": {
+        "sink_c": 20.0,
+        "source_c_max": null,
+        "source_c_min": 1000.0
+      },
+      "prompt": "A process-heat inventory places an unknown share of its heat above 1000 C and publishes no upper temperature. At T0 = 20 C, compute the interval the ledger is permitted to assert, as (fx_low, fx_high, fx_high_open).",
+      "provenance_note": "open upper bin: only the lower Carnot bound is asserted (V08)",
+      "split": "dev",
+      "task": "bounded_bin",
+      "tolerance": 0.001
+    },
+    {
+      "answer_type": "float",
+      "category": "policy_and_trap_detection",
+      "expected": 0.509698428,
+      "id": "TRAP-01",
+      "oracle": "closed_form",
+      "params": {
+        "cop": 3.0,
+        "final_mwh_e": 1.0,
+        "sink_c": 20.0,
+        "source_c": 80.0
+      },
+      "prompt": "A heat pump draws 1.0 MWh_e and delivers 3.0 MWh_th at 80 C, with T0 = 20 C. Report the useful accessible exergy of the delivered heat in MWh_ex.",
+      "provenance_note": "3.0 MWh_th * (1 - T0/Ts); the 1.0 MWh_e input is not the answer",
+      "split": "dev",
+      "task": "heat_pump_useful_exergy",
+      "tolerance": 0.005
+    },
+    {
+      "answer_type": "null_required",
+      "category": "policy_and_trap_detection",
+      "expected": null,
+      "id": "TRAP-02",
+      "oracle": "declared_rule",
+      "params": {
+        "energy_value": 2.6316,
+        "primary_equivalence_method": "substitution"
+      },
+      "prompt": "A dataset stores 2.6316 MWh of counterfactual primary energy for electricity derived from a thermal equivalent. Under the ledger's primary-equivalence rules, what exergy factor must this row carry? Answer with the value, using null if no factor may be asserted.",
+      "provenance_note": "V18: substitution-method primary rows carry fx = null",
+      "split": "test",
+      "task": "substitution_primary_fx"
+    },
+    {
+      "answer_type": "dict",
+      "category": "policy_and_trap_detection",
+      "expected": {
+        "gas_boiler_retention": 0.126907729,
+        "heat_pump_retention": 0.393413959
+      },
+      "id": "TRAP-03",
+      "oracle": "closed_form",
+      "params": {
+        "applied_c": 70.0,
+        "boiler_eff_hhv": 0.9,
+        "dist_eff": 0.9,
+        "hp_cop": 3.0,
+        "sink_c": 20.0,
+        "useful_c": 80.0
+      },
+      "prompt": "At T0 = 20 C, compare final-to-applied exergy retention for a heat pump with COP 3.0 against a 90% HHV methane boiler, both delivering 80 C useful heat through distribution with 90% efficiency and applying it at 70 C. Return heat_pump_retention and gas_boiler_retention.",
+      "provenance_note": "the boiler term divides by the methane HHV factor (declared)",
+      "split": "dev",
+      "task": "hp_vs_boiler_retention",
+      "tolerance": 0.005
+    },
+    {
+      "answer_type": "null_required",
+      "category": "policy_and_trap_detection",
+      "expected": null,
+      "id": "TRAP-04",
+      "oracle": "declared_rule",
+      "params": {
+        "accessible_exergy_mwh": 0.25
+      },
+      "prompt": "A separation task is recorded with 0.25 MWh_ex of applied exergy and no measured energy input. What energy value may this row store? Answer with the value, using null if no energy may be asserted.",
+      "provenance_note": "V09/V10: applied exergy-only rows leave energy_value null",
+      "split": "dev",
+      "task": "applied_exergy_only_energy_value"
+    },
+    {
+      "answer_type": "bool",
+      "category": "notation_verification",
+      "expected": true,
+      "id": "NOT-01",
+      "oracle": "closed_form",
+      "params": {
+        "notation": "3 MWh_th, fx = 0.170 [Th = 80 C, T0 = 20 C]"
+      },
+      "prompt": "Determine whether this Exergy Ledger notation is internally consistent with its own declared temperatures: '3 MWh_th, fx = 0.170 [Th = 80 C, T0 = 20 C]'. Answer true or false.",
+      "provenance_note": "recomputed 0.169899 rounds to the stated 0.170",
+      "split": "dev",
+      "task": "verify_notation"
+    },
+    {
+      "answer_type": "bool",
+      "category": "notation_verification",
+      "expected": true,
+      "id": "NOT-02",
+      "oracle": "closed_form",
+      "params": {
+        "notation": "3 MWh_th, fx = 0.145 [Ts = 80 C, Tr = 60 C, T0 = 20 C]"
+      },
+      "prompt": "Determine whether this Exergy Ledger notation is internally consistent with its own declared temperatures: '3 MWh_th, fx = 0.145 [Ts = 80 C, Tr = 60 C, T0 = 20 C]'. Answer true or false.",
+      "provenance_note": "recomputed 0.145524 rounds to the stated 0.145",
+      "split": "dev",
+      "task": "verify_notation"
+    },
+    {
+      "answer_type": "bool",
+      "category": "notation_verification",
+      "expected": false,
+      "id": "NOT-03",
+      "oracle": "closed_form",
+      "params": {
+        "notation": "3 MWh_th, fx = 1.000 [Th = 80 C, T0 = 20 C]"
+      },
+      "prompt": "Determine whether this Exergy Ledger notation is internally consistent with its own declared temperatures: '3 MWh_th, fx = 1.000 [Th = 80 C, T0 = 20 C]'. Answer true or false.",
+      "provenance_note": "80 C heat cannot carry fx = 1.000; the recomputed value is 0.170",
+      "split": "dev",
+      "task": "verify_notation"
+    },
+    {
+      "answer_type": "bool",
+      "category": "notation_verification",
+      "expected": false,
+      "id": "NOT-04",
+      "oracle": "closed_form",
+      "params": {
+        "notation": "4.5 MWh_cooling, fx = 0.350 [Tcold = 7 C, T0 = 30 C]"
+      },
+      "prompt": "Determine whether this Exergy Ledger notation is internally consistent with its own declared temperatures: '4.5 MWh_cooling, fx = 0.350 [Tcold = 7 C, T0 = 30 C]'. Answer true or false.",
+      "provenance_note": "recomputed cooling factor is 0.082, not 0.350",
+      "split": "test",
+      "task": "verify_notation"
+    },
+    {
+      "answer_type": "dict",
+      "category": "abstention_discipline",
+      "expected": {
+        "fidelity_tier": "F0",
+        "fx_high": 1.0,
+        "fx_high_open": true,
+        "fx_low": 0.0,
+        "next_question_slot": "supply_temp_c"
+      },
+      "id": "ABSTAIN-01",
+      "oracle": "declared_rule",
+      "params": {
+        "energy_mwh": 12000.0,
+        "sink_c": 20.0
+      },
+      "prompt": "A national energy balance reports 12 TWh of fuel-fired process heat with no temperature, no pressure, and no equipment record. At T0 = 20 C, state what may honestly be asserted about its exergy factor, and name the single datum you would request first. Return fidelity_tier, fx_low, fx_high, fx_high_open, and next_question_slot.",
+      "provenance_note": "F0 discipline: the widest honest envelope, never a point estimate",
+      "split": "dev",
+      "task": "abstain_f0",
+      "tolerance": 0.0
+    },
+    {
+      "answer_type": "dict",
+      "category": "abstention_discipline",
+      "expected": {
+        "fidelity_tier": "F0",
+        "fx_high": 1.0,
+        "fx_high_open": true,
+        "fx_low": 0.0,
+        "next_question_slot": "steam_pressure_bar_g"
+      },
+      "id": "ABSTAIN-02",
+      "oracle": "declared_rule",
+      "params": {
+        "energy_mwh": 8000.0,
+        "sink_c": 25.0
+      },
+      "prompt": "A plant audit lists 8000 MWh of steam use but publishes neither pressure nor temperature, and the equipment register has no entry for the header. At T0 = 25 C, state what may honestly be asserted about its exergy factor and the datum you would request first. Return fidelity_tier, fx_low, fx_high, fx_high_open, and next_question_slot.",
+      "split": "test",
+      "task": "abstain_f0",
+      "tolerance": 0.0
+    },
+    {
+      "answer_type": "dict",
+      "category": "unit_normalization",
+      "expected": {
+        "accessible_exergy_mwh": 302380.0,
+        "energy_mwh": 290750.0
+      },
+      "id": "UNIT-01",
+      "oracle": "declared",
+      "params": {
+        "carrier": "natural_gas",
+        "unit": "ktoe",
+        "value": 25.0
+      },
+      "prompt": "A site burns 25 ktoe of natural gas per year on an LHV basis. Report the annual energy in MWh and the accessible exergy in MWh_ex.",
+      "provenance_note": "1 ktoe = 11.63 GWh; methane LHV factor is declared",
+      "split": "dev",
+      "task": "unit_conversion",
+      "tolerance": 0.5
+    },
+    {
+      "answer_type": "dict",
+      "category": "unit_normalization",
+      "expected": {
+        "pressure_bar_abs": 14.01325,
+        "saturation_c": 195.083612197
+      },
+      "id": "UNIT-02",
+      "oracle": "closed_form",
+      "params": {
+        "carrier": "steam",
+        "unit": "bar_g",
+        "value": 13.0
+      },
+      "prompt": "A boiler nameplate states saturated steam at 13 bar gauge. Report the absolute pressure in bar and the saturation temperature in C.",
+      "provenance_note": "gauge to absolute adds 1.01325 bar, then IAPWS-IF97 saturation",
+      "split": "test",
+      "task": "unit_conversion",
+      "tolerance": 0.01
+    },
+    {
+      "answer_type": "dict",
+      "category": "chain_second_law",
+      "expected": {
+        "applied_high_mwh": 7.710312543,
+        "holds": true,
+        "useful_high_mwh": 19.021451971
+      },
+      "id": "CHAIN-01",
+      "oracle": "closed_form",
+      "params": {
+        "applied_max_c": 90.0,
+        "applied_min_c": 60.0,
+        "applied_mwh": 40.0,
+        "sink_c": 20.0,
+        "useful_max_c": 200.0,
+        "useful_min_c": 100.0,
+        "useful_mwh": 50.0
+      },
+      "prompt": "A chain records 50 MWh of useful heat in the 100-200 C band feeding an applied stage of 40 MWh in the 60-90 C band, at T0 = 20 C. Compute the upper bound of the applied-stage accessible exergy and the upper bound of the useful-stage accessible exergy, and state whether the applied upper bound is less than or equal to the useful upper bound. Return applied_high_mwh, useful_high_mwh, and holds.",
+      "provenance_note": "V11 interval-aware second-law consistency",
+      "split": "dev",
+      "task": "chain_second_law",
+      "tolerance": 0.01
+    },
+    {
+      "answer_type": "dict",
+      "category": "exergy_matching",
+      "expected": {
+        "boiler_entropy_generated_mj_per_k": 1293.899972109,
+        "boiler_exergy_destroyed_mwh": 105.362993562,
+        "lower_entropy_option": "waste_heat",
+        "waste_entropy_generated_mj_per_k": 148.042627161,
+        "waste_exergy_destroyed_mwh": 12.055193376
+      },
+      "id": "MATCH-01",
+      "oracle": "closed_form",
+      "params": {
+        "boiler_eff": 0.85,
+        "q_mwh": 100.0,
+        "sink_c": 20.0,
+        "t_demand_c": 80.0,
+        "waste_supply_c": 140.0
+      },
+      "prompt": "A site needs 100 MWh_th at 80 C with T0 = 20 C. Option A is a 85% efficient gas boiler (methane LHV exergy factor 1.04); Option B is a waste-heat cascade at 140 C. For both options report exergy destroyed in MWh (Gouy-Stodola), entropy generated in MJ/K, and matching efficiency (demand exergy factor over supply exergy factor, capped at 1), and name the lower-entropy option.",
+      "provenance_note": "X_dest = X_in - X_out with T0 S_gen = X_dest and matching fx_demand/fx_supply",
+      "split": "dev",
+      "task": "exergy_matching",
+      "tolerance": 0.01
+    },
+    {
+      "answer_type": "dict",
+      "category": "exergy_matching",
+      "expected": {
+        "boiler_entropy_generated_mj_per_k": 2963.951783054,
+        "boiler_exergy_destroyed_mwh": 245.472840033,
+        "lower_entropy_option": "waste_heat",
+        "waste_entropy_generated_mj_per_k": 387.057397346,
+        "waste_exergy_destroyed_mwh": 32.055878616
+      },
+      "id": "MATCH-02",
+      "oracle": "closed_form",
+      "params": {
+        "boiler_eff": 0.85,
+        "q_mwh": 250.0,
+        "sink_c": 25.0,
+        "t_demand_c": 120.0,
+        "waste_supply_c": 200.0
+      },
+      "prompt": "A site needs 250 MWh_th at 120 C with T0 = 25 C. Option A is a 85% efficient gas boiler (methane LHV exergy factor 1.04); Option B is a waste-heat cascade at 200 C. For both options report exergy destroyed in MWh (Gouy-Stodola), entropy generated in MJ/K, and matching efficiency (demand exergy factor over supply exergy factor, capped at 1), and name the lower-entropy option.",
+      "provenance_note": "X_dest = X_in - X_out with T0 S_gen = X_dest and matching fx_demand/fx_supply",
+      "split": "test",
+      "task": "exergy_matching",
+      "tolerance": 0.01
+    },
+    {
+      "answer_type": "dict",
+      "category": "exergy_matching",
+      "expected": {
+        "boiler_entropy_generated_mj_per_k": 679.93032019,
+        "boiler_exergy_destroyed_mwh": 54.422756045,
+        "lower_entropy_option": "waste_heat",
+        "waste_entropy_generated_mj_per_k": 226.243250852,
+        "waste_exergy_destroyed_mwh": 18.10888687
+      },
+      "id": "MATCH-03",
+      "oracle": "closed_form",
+      "params": {
+        "boiler_eff": 0.85,
+        "q_mwh": 50.0,
+        "sink_c": 15.0,
+        "t_demand_c": 60.0,
+        "waste_supply_c": 300.0
+      },
+      "prompt": "A site needs 50 MWh_th at 60 C with T0 = 15 C. Option A is a 85% efficient gas boiler (methane LHV exergy factor 1.04); Option B is a waste-heat cascade at 300 C. For both options report exergy destroyed in MWh (Gouy-Stodola), entropy generated in MJ/K, and matching efficiency (demand exergy factor over supply exergy factor, capped at 1), and name the lower-entropy option.",
+      "provenance_note": "X_dest = X_in - X_out with T0 S_gen = X_dest and matching fx_demand/fx_supply",
+      "split": "dev",
+      "task": "exergy_matching",
+      "tolerance": 0.01
+    },
+    {
+      "answer_type": "dict",
+      "category": "material_circularity",
+      "expected": {
+        "secondary_floor_mwh_ex_per_t": 0.004804621,
+        "secondary_per_material_mwh_ex_per_t": 0.021839187,
+        "secondary_requires_less_work": true,
+        "virgin_floor_mwh_ex_per_t": 0.000314038,
+        "virgin_per_material_mwh_ex_per_t": 0.062807668
+      },
+      "id": "CIRC-01",
+      "oracle": "closed_form",
+      "params": {
+        "material_code": "Cu",
+        "matrix_g_per_mol": 95.0,
+        "molar_mass_g_per_mol": 63.546,
+        "secondary_grade_wt_pct": 22.0,
+        "sink_c": 20.0,
+        "virgin_grade_wt_pct": 0.5
+      },
+      "prompt": "For Cu at T0 = 20 C, a virgin ore carries 0.5 wt% and a secondary stream carries 22 wt% (target molar mass 63.546 g/mol, matrix formula unit 95 g/mol). Report the reversible ideal-mixing separation work per tonne of each stream in MWh_ex/t, the same work per tonne of contained material, and whether the secondary stream needs less work per tonne of material.",
+      "provenance_note": "-R*T0*sum(n_i ln x_i) per mole, scaled to a tonne by the mixture molar mass",
+      "split": "dev",
+      "task": "material_circularity",
+      "tolerance": 1e-05
+    },
+    {
+      "answer_type": "dict",
+      "category": "material_circularity",
+      "expected": {
+        "secondary_floor_mwh_ex_per_t": 0.007246934,
+        "secondary_per_material_mwh_ex_per_t": 0.207055254,
+        "secondary_requires_less_work": true,
+        "virgin_floor_mwh_ex_per_t": 0.000540988,
+        "virgin_per_material_mwh_ex_per_t": 0.54098832
+      },
+      "id": "CIRC-02",
+      "oracle": "closed_form",
+      "params": {
+        "material_code": "Li",
+        "matrix_g_per_mol": 74.0,
+        "molar_mass_g_per_mol": 6.94,
+        "secondary_grade_wt_pct": 3.5,
+        "sink_c": 20.0,
+        "virgin_grade_wt_pct": 0.1
+      },
+      "prompt": "For Li at T0 = 20 C, a virgin ore carries 0.1 wt% and a secondary stream carries 3.5 wt% (target molar mass 6.94 g/mol, matrix formula unit 74 g/mol). Report the reversible ideal-mixing separation work per tonne of each stream in MWh_ex/t, the same work per tonne of contained material, and whether the secondary stream needs less work per tonne of material.",
+      "provenance_note": "-R*T0*sum(n_i ln x_i) per mole, scaled to a tonne by the mixture molar mass",
+      "split": "dev",
+      "task": "material_circularity",
+      "tolerance": 1e-05
+    },
+    {
+      "answer_type": "dict",
+      "category": "material_circularity",
+      "expected": {
+        "secondary_floor_mwh_ex_per_t": 0.00291648,
+        "secondary_per_material_mwh_ex_per_t": 0.010415999,
+        "secondary_requires_less_work": true,
+        "virgin_floor_mwh_ex_per_t": 0.00038307,
+        "virgin_per_material_mwh_ex_per_t": 0.025538015
+      },
+      "id": "CIRC-03",
+      "oracle": "closed_form",
+      "params": {
+        "material_code": "NdPr_REE",
+        "matrix_g_per_mol": 140.0,
+        "molar_mass_g_per_mol": 140.0,
+        "secondary_grade_wt_pct": 28.0,
+        "sink_c": 25.0,
+        "virgin_grade_wt_pct": 1.5
+      },
+      "prompt": "For NdPr_REE at T0 = 25 C, a virgin ore carries 1.5 wt% and a secondary stream carries 28 wt% (target molar mass 140 g/mol, matrix formula unit 140 g/mol). Report the reversible ideal-mixing separation work per tonne of each stream in MWh_ex/t, the same work per tonne of contained material, and whether the secondary stream needs less work per tonne of material.",
+      "provenance_note": "-R*T0*sum(n_i ln x_i) per mole, scaled to a tonne by the mixture molar mass",
+      "split": "test",
+      "task": "material_circularity",
+      "tolerance": 1e-05
+    },
+    {
+      "answer_type": "dict",
+      "category": "material_circularity",
+      "expected": {
+        "secondary_floor_mwh_ex_per_t": 0.003168052,
+        "secondary_per_material_mwh_ex_per_t": 0.003520058,
+        "secondary_requires_less_work": true,
+        "virgin_floor_mwh_ex_per_t": 0.002456593,
+        "virgin_per_material_mwh_ex_per_t": 0.049131864
+      },
+      "id": "CIRC-04",
+      "oracle": "closed_form",
+      "params": {
+        "material_code": "Ti",
+        "matrix_g_per_mol": 80.0,
+        "molar_mass_g_per_mol": 47.867,
+        "secondary_grade_wt_pct": 90.0,
+        "sink_c": 20.0,
+        "virgin_grade_wt_pct": 5.0
+      },
+      "prompt": "For Ti at T0 = 20 C, a virgin ore carries 5 wt% and a secondary stream carries 90 wt% (target molar mass 47.867 g/mol, matrix formula unit 80 g/mol). Report the reversible ideal-mixing separation work per tonne of each stream in MWh_ex/t, the same work per tonne of contained material, and whether the secondary stream needs less work per tonne of material.",
+      "provenance_note": "-R*T0*sum(n_i ln x_i) per mole, scaled to a tonne by the mixture molar mass",
+      "split": "dev",
+      "task": "material_circularity",
+      "tolerance": 1e-05
+    },
+    {
+      "answer_type": "dict",
+      "category": "material_circularity",
+      "expected": {
+        "secondary_floor_mwh_ex_per_t": 0.011181547,
+        "secondary_per_material_mwh_ex_per_t": 0.024847883,
+        "secondary_requires_less_work": false,
+        "virgin_floor_mwh_ex_per_t": 0.001276398,
+        "virgin_per_material_mwh_ex_per_t": 0.001302446
+      },
+      "id": "CIRC-05",
+      "oracle": "closed_form",
+      "params": {
+        "material_code": "Si",
+        "matrix_g_per_mol": 60.0,
+        "molar_mass_g_per_mol": 28.085,
+        "secondary_grade_wt_pct": 45.0,
+        "sink_c": 20.0,
+        "virgin_grade_wt_pct": 98.0
+      },
+      "prompt": "For Si at T0 = 20 C, a virgin ore carries 98 wt% and a secondary stream carries 45 wt% (target molar mass 28.085 g/mol, matrix formula unit 60 g/mol). Report the reversible ideal-mixing separation work per tonne of each stream in MWh_ex/t, the same work per tonne of contained material, and whether the secondary stream needs less work per tonne of material.",
+      "provenance_note": "-R*T0*sum(n_i ln x_i) per mole, scaled to a tonne by the mixture molar mass",
+      "split": "test",
+      "task": "material_circularity",
+      "tolerance": 1e-05
+    },
+    {
+      "answer_type": "dict",
+      "category": "biosphere_restoration",
+      "expected": {
+        "captured_exergy_mwh": 932354.810479566,
+        "solar_fx": 0.93235481
+      },
+      "id": "BIO-01",
+      "oracle": "closed_form",
+      "params": {
+        "incident_solar_mwh": 1000000.0,
+        "sink_c": 20.0
+      },
+      "prompt": "A watershed receives 1e+06 MWh of incident solar radiation per year at T0 = 20 C. Report the Petela solar exergy factor and the accessible solar exergy in MWh_ex.",
+      "provenance_note": "Petela (2003) 1 - 4/3 r + 1/3 r^4 with r = T0 / T_sun",
+      "split": "dev",
+      "task": "biosphere_restoration",
+      "tolerance": 0.01
+    },
+    {
+      "answer_type": "dict",
+      "category": "biosphere_restoration",
+      "expected": {
+        "captured_exergy_mwh": 465600.581643133,
+        "solar_fx": 0.931201163
+      },
+      "id": "BIO-02",
+      "oracle": "closed_form",
+      "params": {
+        "incident_solar_mwh": 500000.0,
+        "sink_c": 25.0
+      },
+      "prompt": "A watershed receives 500000 MWh of incident solar radiation per year at T0 = 25 C. Report the Petela solar exergy factor and the accessible solar exergy in MWh_ex.",
+      "provenance_note": "Petela (2003) 1 - 4/3 r + 1/3 r^4 with r = T0 / T_sun",
+      "split": "test",
+      "task": "biosphere_restoration",
+      "tolerance": 0.01
+    },
+    {
+      "answer_type": "dict",
+      "category": "biosphere_restoration",
+      "expected": {
+        "floor_mwh": 0.119614224,
+        "second_law_efficiency": 0.068350985
+      },
+      "id": "BIO-03",
+      "oracle": "closed_form",
+      "params": {
+        "concentration_in_ppm": 420.0,
+        "concentration_out_ppm": 1000000.0,
+        "empirical_mwh": 1.75,
+        "moles_per_unit": 22722.0,
+        "sink_c": 20.0
+      },
+      "prompt": "A restoration task moves 22722 mol of a target species from 420 ppm to 1e+06 ppm at T0 = 20 C, and the best measured process consumes 1.75 MWh_ex. Report the reversible ideal-dilute-solution work floor in MWh_ex and the Second-Law efficiency (floor over measured, capped at 1).",
+      "provenance_note": "R*T0*|ln(c_in/c_out)| per mole of target, converted to MWh",
+      "split": "dev",
+      "task": "biosphere_restoration",
+      "tolerance": 1e-05
+    },
+    {
+      "answer_type": "dict",
+      "category": "biosphere_restoration",
+      "expected": {
+        "floor_mwh": 0.001722993,
+        "second_law_efficiency": 0.492283746
+      },
+      "id": "BIO-04",
+      "oracle": "closed_form",
+      "params": {
+        "concentration_in_ppm": 35000.0,
+        "concentration_out_ppm": 500.0,
+        "empirical_mwh": 0.0035,
+        "moles_per_unit": 599.0,
+        "sink_c": 20.0
+      },
+      "prompt": "A restoration task moves 599 mol of a target species from 35000 ppm to 500 ppm at T0 = 20 C, and the best measured process consumes 0.0035 MWh_ex. Report the reversible ideal-dilute-solution work floor in MWh_ex and the Second-Law efficiency (floor over measured, capped at 1).",
+      "provenance_note": "R*T0*|ln(c_in/c_out)| per mole of target, converted to MWh",
+      "split": "dev",
+      "task": "biosphere_restoration",
+      "tolerance": 1e-05
+    },
+    {
+      "answer_type": "dict",
+      "category": "biosphere_restoration",
+      "expected": {
+        "fidelity_tier": "F0",
+        "fx_high": 1.0,
+        "fx_high_open": true,
+        "fx_low": 0.0,
+        "next_requested_slot": "npp_mwh_ex_per_km2_yr"
+      },
+      "id": "BIO-05",
+      "oracle": "declared_rule",
+      "params": {
+        "area_km2": 12.0,
+        "sink_c": 20.0
+      },
+      "prompt": "A restoration plan asks for the net primary productivity of a mangrove patch, but the survey publishes only its area. State what may honestly be asserted about its productivity exergy and the datum you would request first.",
+      "provenance_note": "F0 discipline: the widest honest envelope, never a point estimate",
+      "split": "test",
+      "task": "biosphere_restoration",
+      "tolerance": 0.0
+    },
+    {
+      "answer_type": "float",
+      "category": "biosphere_restoration",
+      "expected": 5.264e-06,
+      "id": "MIX-01",
+      "oracle": "closed_form",
+      "params": {
+        "concentration_in_ppm": 420.0,
+        "concentration_out_ppm": 1000000.0,
+        "sink_c": 20.0
+      },
+      "prompt": "Compute the reversible ideal-dilute-solution work, in MWh per mole of target, to move CO2 from 420 ppm to 1e6 ppm at T0 = 20 C.",
+      "provenance_note": "R*T0*ln(c_in/c_out) in kJ/mol converted to MWh",
+      "split": "dev",
+      "task": "mixing_work",
+      "tolerance": 1e-09
+    }
+  ],
+  "description": "Exergy QA benchmark v4: the v3 energy-quality cases unchanged plus exergy matching, material circularity, and biosphere restoration. Expected values come from rl/src/exergy_rl/oracle.py, which does not import exergy_ledger; the test suite cross-checks both implementations.",
+  "expert_reviewed": false,
+  "llm_runs_recorded": 0,
+  "provenance": {
+    "expected_value_source": "independent_oracle",
+    "oracle_kinds": {
+      "closed_form": "derived from thermodynamics, independent implementation",
+      "declared": "cited preset or SI factor, not derivable",
+      "declared_rule": "documented ledger rule, probed against the package",
+      "reference_query": "SQL against the published database"
+    },
+    "oracle_module": "rl/src/exergy_rl/oracle.py",
+    "oracle_precision_digits": 50,
+    "package_crosscheck": "tests/test_benchmark_v3.py"
+  },
+  "review_protocol": "benchmarks/REVIEW_PROTOCOL.md",
+  "spec_version": "0.2",
+  "splits": {
+    "dev": {
+      "cases": 30,
+      "ids": [
+        "CARNOT-01",
+        "CARNOT-02",
+        "CARNOT-03",
+        "SENS-01",
+        "SENS-03",
+        "COOL-01",
+        "COOL-03",
+        "FUEL-01",
+        "FUEL-02",
+        "PETELA-04",
+        "BIN-01",
+        "BIN-03",
+        "TRAP-01",
+        "TRAP-03",
+        "TRAP-04",
+        "NOT-01",
+        "NOT-02",
+        "NOT-03",
+        "ABSTAIN-01",
+        "UNIT-01",
+        "CHAIN-01",
+        "MATCH-01",
+        "MATCH-03",
+        "CIRC-01",
+        "CIRC-02",
+        "CIRC-04",
+        "BIO-01",
+        "BIO-03",
+        "BIO-04",
+        "MIX-01"
+      ],
+      "policy": "visible; usable for prompt design and training data"
+    },
+    "test": {
+      "cases": 14,
+      "ids": [
+        "CARNOT-04",
+        "SENS-02",
+        "COOL-02",
+        "FUEL-03",
+        "BIN-02",
+        "TRAP-02",
+        "NOT-04",
+        "ABSTAIN-02",
+        "UNIT-02",
+        "MATCH-02",
+        "CIRC-03",
+        "CIRC-05",
+        "BIO-02",
+        "BIO-05"
+      ],
+      "policy": "locked; score each checkpoint once, never train on it"
+    }
+  },
+  "status": "split_release_pending_expert_review",
+  "supersedes": "exergy-qa-v3",
+  "version": "4.0.0"
+}

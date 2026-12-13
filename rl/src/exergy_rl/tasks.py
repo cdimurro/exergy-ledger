@@ -15,11 +15,22 @@ from __future__ import annotations
 
 import random
 import sqlite3
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
 from . import oracle
+from ._taskcore import Task
+from ._taskcore import num as _num
+from .domain_tasks import DOMAIN_GENERATORS
+
+__all__ = [
+    "FAMILIES",
+    "GENERATORS",
+    "SLOTS",
+    "Task",
+    "generate_suite",
+    "generate_task",
+]
 
 SLOTS = (
     "steam_pressure_bar_g",
@@ -34,48 +45,6 @@ M_SENSIBLE = "thermal.sensible.integrated.v1"
 M_COOLING = "cooling.minimum_work.constant_temperature.v1"
 M_SUBSTITUTION = "not_computed.substitution.v1"
 M_APPLIED = "applied.exergy_only.v1"
-
-
-@dataclass(frozen=True)
-class Task:
-    """One RL episode specification. ``expected`` and ``hidden`` never leak."""
-
-    task_id: str
-    family: str
-    difficulty: int
-    prompt: str
-    image: str
-    allowed_tools: tuple[str, ...]
-    tool_budget: int
-    answer_schema: dict[str, dict[str, Any]]
-    expected: dict[str, Any]
-    inputs: dict[str, Any] = field(default_factory=dict)
-    hidden: dict[str, Any] = field(default_factory=dict)
-    discipline: dict[str, Any] | None = None
-    provenance_check: dict[str, Any] | None = None
-    reference: dict[str, Any] = field(default_factory=dict)
-    seed: int = 0
-
-    def signature(self) -> str:
-        """Stable identity from family plus public inputs, for deduplication."""
-        parts = [self.family] + [f"{k}={self.inputs[k]}" for k in sorted(self.inputs)]
-        return "|".join(parts)
-
-    def observation(self) -> dict[str, Any]:
-        """What the policy is allowed to see: prompt, tools, budget, schema."""
-        return {
-            "task_id": self.task_id,
-            "prompt": self.prompt,
-            "allowed_tools": list(self.allowed_tools),
-            "tool_budget": self.tool_budget,
-            "answer_fields": {
-                name: spec["type"] for name, spec in self.answer_schema.items()
-            },
-        }
-
-
-def _num(tol: float = 1e-3, rtol: float = 0.0) -> dict[str, Any]:
-    return {"type": "number", "tol": tol, "rtol": rtol}
 
 
 def _thermal_point(seed: int) -> Task:
@@ -604,6 +573,7 @@ GENERATORS: dict[str, Callable[..., Task]] = {
     "unit_trap": _unit_trap,
     "notation_audit": _notation_audit,
     "policy_trap": _policy_trap,
+    **DOMAIN_GENERATORS,
 }
 
 FAMILIES: tuple[str, ...] = tuple(GENERATORS) + ("ledger_query",)

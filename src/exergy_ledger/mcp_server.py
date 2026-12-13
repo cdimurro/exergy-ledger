@@ -23,7 +23,7 @@ from .storage import query_sqlite
 from .vocab import load_sources
 
 INSTRUCTIONS = (
-    "Query the open glocal Exergy Ledger (v0.3). Call describe_ledger first to see safe "
+    "Query the open glocal Exergy Ledger (v0.4). Call describe_ledger first to see safe "
     "views and scopes, and use summarize_ledger or scope='global_reconciled'/'canonical_leaf' "
     "to avoid double-counting. Always report energy quantity and energy quality "
     "(fx, accessible_exergy_mwh, T0, and fidelity_tier) together, keep empirical rows "

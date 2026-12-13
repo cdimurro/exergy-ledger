@@ -7,7 +7,7 @@ authors:
     given-names: "Christopher"
 repository-code: "https://github.com/cdimurro/exergy-ledger"
 license: "MIT"
-version: "0.3.0"
+version: "0.4.0"
 date-released: "2026-12-12"
 keywords:
   - exergy

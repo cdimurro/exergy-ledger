@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .chains import build_chain_views
+from .companion_defaults import populate_open_companions
 from .constants import CANONICAL_T0_C, SPEC_VERSION
 from .excel_export import export_excel_v02
 from .ingesters import (
@@ -307,6 +308,9 @@ def run_build(config: PipelineConfig) -> BuildResult:
     artifacts: dict[str, str] = {}
     sqlite_path = write_sqlite(validated, sources_meta, out / "exergy_ledger.sqlite")
     artifacts["sqlite"] = str(sqlite_path)
+    # Additive companion tables (materials, biosphere) live beside the core
+    # tables in the same database and never touch records or the release gates.
+    companion_counts = populate_open_companions(sqlite_path)
     artifacts["csv"] = str(write_csv(validated, out / "exergy_ledger.csv"))
     artifacts["jsonl"] = str(write_jsonl(validated, out / "exergy_ledger.jsonl"))
     chains_path, chains_count = _write_chains_csv(
@@ -363,6 +367,7 @@ def run_build(config: PipelineConfig) -> BuildResult:
         "by_fidelity_tier": dict(Counter(r.fidelity_tier for r in validated)),
         "by_evidence_class": dict(Counter(r.evidence_class for r in validated)),
         "by_qa_status": dict(Counter(r.qa_status for r in validated)),
+        "companion_counts": companion_counts,
         "verified_core_artifacts": verified_keys,
         "modeled_scenario_artifacts": sorted(scenario_artifacts),
         "validation_summary": {

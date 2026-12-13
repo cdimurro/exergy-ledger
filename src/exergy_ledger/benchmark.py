@@ -9,6 +9,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any, Mapping
 
+from ._benchmark_domain import solve_domain_case
 from .models import LedgerRecord
 from .notation import verify_ledger_notation
 from .quality import (
@@ -43,6 +44,8 @@ def load_benchmark(path: Path | None = None) -> dict[str, Any]:
 
 def _solve_case(case: Mapping[str, Any]) -> Any:
     task, p = case["task"], case["params"]
+    if task in _DOMAIN_TASKS:
+        return solve_domain_case(task, p)
     if task == "carnot_isothermal":
         return carnot_exergy_factor_c(p["source_c"], p["sink_c"])
     if task == "sensible_logmean":
@@ -130,6 +133,16 @@ def _solve_case(case: Mapping[str, Any]) -> Any:
     if task == "verify_notation":
         return verify_ledger_notation(p["notation"])[0]
     raise ValueError(f"unsupported benchmark task {task!r}")
+
+
+_DOMAIN_TASKS = frozenset(
+    {
+        "exergy_matching",
+        "material_circularity",
+        "biosphere_restoration",
+        "mixing_work",
+    }
+)
 
 
 def run_reference_solver(benchmark: dict[str, Any] | None = None) -> dict[str, Any]:

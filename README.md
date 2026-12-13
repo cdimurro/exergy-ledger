@@ -1,10 +1,12 @@
 # Exergy Ledger
 
-**An open global database of energy quantity and energy quality.**
+**An open physical-state database of energy quality, material circularity, and biosphere integrity.**
 
 Conventional energy statistics tell you how many megawatt-hours were produced or consumed, but not how much useful work that energy can actually perform. 1 MWh of electricity can deliver 1 MWh of useful work, whereas 1 MWh of 80 °C hot water can at most deliver 0.17 MWh of useful work relative to a 20 °C environment.
 
 **Exergy Ledger** exists to bridge this gap. It combines major public energy datasets with physical state metadata (temperature, pressure, phase, and fuel basis) and computes deterministic **exergy quality (`fx`)**, **accessible exergy (`MWh_ex`)**, and plain-language work equivalents across global, national, regional, industrial, and facility scales.
+
+One currency (**accessible exergy**) now covers three physical domains in one SQLite/Parquet/MCP/RL bundle: **energy quality**, **materials & critical-mineral circularity**, and **biosphere & restoration**. The governing principle is **Exergy Matching**: match the quality of the source to the quality the task actually needs, and the destroyed exergy `X_dest = T0 * S_gen` collapses.
 
 *Official Notation:* `1 MWh_th, fx = 0.170 [Th = 80 °C, T0 = 20 °C]`
 
@@ -17,6 +19,9 @@ Conventional energy statistics tell you how many megawatt-hours were produced or
 - **Analyze conversion chains from primary energy to useful work:** Trace energy and exergy retention across `primary -> secondary -> final -> useful -> applied` stages for real sectors and reference technologies.
 - **Measure data gaps in public energy statistics:** Use the built-in **Exergy Blindness Index** to see where national and industrial statistics omit temperature or carrier metadata (`F0`), without ever fabricating point estimates.
 - **Query anywhere:** Download ready-to-use **SQLite, Apache Parquet, CSV, JSONL, and Excel** files, explore in the browser with no install, call the read-only HTTP/CSV API, or connect AI assistants via the built-in MCP server.
+- **Match supply to demand, not just measure it:** `v_exergy_mismatch` and `v_second_law_headroom` rank where high-quality exergy is being degraded into low-quality demand, so the largest Second-Law and electrification opportunities surface first.
+- **Screen material circularity:** Compare virgin ore, tailings, e-waste, black mass, and scrap on an exact ideal-mixing separation floor (`MWh_ex/t`), per tonne of stream and per tonne of contained material, and see where recovery avoids the most exergy.
+- **Stay honest about the biosphere:** Ecosystem stocks, solar exergy capture (Petela), watershed thermal limits, and restoration Second-Law floors live in companion tables with an `F0` abstention instead of an invented ecological measurement.
 
 ---
 
@@ -33,6 +38,17 @@ All data in Exergy Ledger comes from verified public-domain or open-licensed sou
 | **EPA eGRID** | US national, 27 subregions, 50 states + DC/PR | Power-sector generation mix and grid emission rates | Public Domain |
 | **US DOE ITAC Plant Audits** | 4,035 US manufacturing facilities (`FY >= 2020`) | Metered facility electricity and fuel usage, plus energy-saving measure economics | Public Domain |
 | **Physical Reference Chains** | Standard textbook benchmarks | Exact thermodynamic baselines for heat pumps, boilers, steam, chillers, PV, and separation | CC0-1.0 |
+
+### Companion Domains (same database, separate tables)
+
+| Table group | Rows | What It Provides | License |
+|---|---|---|---|
+| **`material_streams`** | 22 curated streams | 10 materials (Cu, Li, Co, Ni, NdPr_REE, Al, Ti, Fe, Si, P) across 8 stream classes, with exact ideal-mixing separation and declared reduction floors | CC0-1.0 |
+| **`waste_feedstock_matches`** | 11 matches | Secondary-to-application matches with exergy saved and entropy avoided per tonne of contained material | CC0-1.0 |
+| **`biosphere_stocks`** | 7 stocks | Biome area, incident solar exergy, productivity, carbon stock, and watershed thermal limit | CC0-1.0 |
+| **`restoration_benchmarks`** | 8 interventions | Reversible separation floors vs measured consumption for DAC, desalination, nutrient recovery, filtration, scrubbing, and thermal plume cooling | CC0-1.0 |
+
+Materials and biosphere rows never enter `records`, `chains`, `sources`, or `v_global_reconciled`; they join the energy ledger only by `geo_code`, `year`, and `source_id`.
 
 Optional local ingesters are also included for **NREL US manufacturing thermal bands**, **XAI4HEAT district heating SCADA**, **HPLib heat-pump performance maps**, and user-supplied facility CSVs. See [`DATA_CARD.md`](DATA_CARD.md) for full provenance, scope, and limitations.
 
@@ -66,6 +82,11 @@ The SQLite database includes pre-built analytical views for the most common ques
 | `v_multi_stage_chains` | Multi-stage conversion chains (`1,598` chains) comparing input and output exergy |
 | `v_facility_audits` | Metered US manufacturing plant audits (`7,925` records across `4,035` facilities) |
 | `v_reference_chains` | Exact thermodynamic benchmark chains (heat pumps vs. boilers, steam, chillers) |
+| `v_exergy_mismatch` | Empirical streams with `fx < 0.45` ranked by destroyed exergy, entropy generated, and matching efficiency |
+| `v_second_law_headroom` | Records and multi-stage chains ranked by destroyed exergy and Second-Law efficiency |
+| `v_circularity_headroom` | Public material matches ordered by exergy saved per tonne of contained material |
+| `v_biosphere_restoration_floors` | Restoration benchmarks with remaining Second-Law headroom |
+| `v_industrial_biosphere_interface` | Per-jurisdiction energy rows annotated with local ecosystem stocks and watershed limits (never multiplied) |
 
 ```sql
 -- Top industrial heat-pump & electrification opportunities (<= 400 °C)
@@ -114,6 +135,10 @@ Key read-only API endpoints when running `exergy-ledger serve`:
 - `/api/v1/sources`, `/api/v1/records`, `/api/v1/chains`, `/api/v1/recompute`, `/api/v1/resolve`, `/api/v1/verify-notation`
 - `/api/v1/export.csv?geo=EU27&stage=useful&max_temp_c=400` — Direct CSV export (compatible with Google Sheets `=IMPORTDATA(...)`)
 - `/api/v1/prices`, `/api/v1/services`, `/api/v1/equipment`, `/api/v1/projects-public` — Open companion benchmark tables
+- `/api/v1/materials`, `/api/v1/circularity-matches`, `/api/v1/biosphere`, `/api/v1/restoration` — Open material and biosphere companion tables
+- `/api/v1/exergy-mismatch?max_fx=0.45` — Ranked exergy mismatch rows from the published database
+
+MCP tools mirror the same surface: `query_material_circularity`, `query_biosphere_restoration`, and `query_exergy_mismatch` alongside the price, project, service, and accounting tools.
 
 ---
 
@@ -127,6 +152,8 @@ Exergy Ledger separates every record into four clear layers:
 4. **Presentation & Exports:** Self-verifying notation, plain-language gloss, multi-stage chain views, SQLite/Parquet/CSV/JSONL/Excel outputs, browser explorer, and API/MCP interfaces.
 
 Every build is verified against **18 automated validation rules (V01–V18)** and JSON Schema Draft 2020-12, enforcing physical bounds, second-law chain consistency, open-ended high-temperature intervals, non-proprietary licensing (V14), and counterfactual substitution-method guards (V18).
+
+The matching and companion views are strictly additive projections: they read `records`, `chains`, and their own companion tables, and none of them changes a core table or a release gate.
 
 Modeled policy scenarios (`electrification-wedge`, `symbiosis`) and open QA benchmarks (`benchmarks/`) are kept strictly separated from the verified empirical core.
 
@@ -146,9 +173,15 @@ python -m ruff format --check src tests rl examples
 
 ## Related Open-Source Tools
 
-- **[Exergy Factor](https://exergyfactor.com)** ([GitHub](https://github.com/cdimurro/exergy-factor)) — Free web calculator and public specification for reporting energy quantity and quality.
-- **[Quantity and Quality](https://github.com/cdimurro/quantity-and-quality)** — Deterministic Python thermodynamic calculation kernel (`fx` and accessible exergy).
-- **[The Exergy Imperative](https://github.com/cdimurro/the-exergy-imperative)** — Engineering, emissions, public-health, and techno-economic analysis toolkit.
+The Exergy Lab stack is five MIT-licensed repositories, each depending only on the layer below it:
+
+| Layer | Repository | Role |
+|---|---|---|
+| 5 | **Information Physics** | Observation channels, identifiability, and the value of information |
+| 4 | **[The Exergy Imperative](https://github.com/cdimurro/the-exergy-imperative)** | Engineering consequences, matching optimizer, materials and biosphere impact, techno-economics |
+| 3 | **Exergy Ledger** (this repository) | Unified physical-state database and verifiable RL gym |
+| 2 | **[Quantity and Quality](https://github.com/cdimurro/quantity-and-quality)** | Deterministic thermodynamic kernel (`fx`, Gouy-Stodola, cascades, separation work) |
+| 1 | **[Exergy Factor](https://exergyfactor.com)** ([GitHub](https://github.com/cdimurro/exergy-factor)) | Public notation standard, web calculator, and Exergy Match Meter |
 
 ## Citation & License
 
