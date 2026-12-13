@@ -234,7 +234,7 @@ def test_cli_resolve_http_resolve_and_12_tool_mcp(tmp_path: Path, capsys):
             PipelineConfig(
                 raw_dir=tmp_path / "empty_raw",
                 output_dir=tmp_path / "pub",
-                write_excel=False,
+                export_excel=False,
             )
         )
         target_db = Path(res.artifacts["sqlite"])
