@@ -1,6 +1,6 @@
 # Contributing to Exergy Ledger
 
-Exergy Ledger is an open, Apache-2.0 physical-state energy-quality database.
+Exergy Ledger is an open, MIT-licensed physical-state energy-quality database.
 Contributions are welcome across four areas:
 
 1. **Physical State Packs (`contributions/`):** Verified temperature, pressure,

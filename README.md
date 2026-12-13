@@ -152,6 +152,6 @@ python -m ruff format --check src tests rl examples
 
 ## Citation & License
 
-- **Code & schemas:** Apache-2.0 (`LICENSE`, `NOTICE`)
+- **Code & schemas:** MIT (`LICENSE`, `NOTICE`)
 - **Published datasets:** Attributed under upstream open licenses (`CC0-1.0`, `CC-BY-4.0`, `US-Gov-Public-Domain`)
 - **Citation metadata:** [`CITATION.cff`](CITATION.cff)

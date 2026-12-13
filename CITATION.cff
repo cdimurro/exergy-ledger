@@ -6,7 +6,7 @@ authors:
   - family-names: "DiMurro"
     given-names: "Christopher"
 repository-code: "https://github.com/cdimurro/exergy-ledger"
-license: "Apache-2.0"
+license: "MIT"
 version: "0.3.0"
 date-released: "2026-12-12"
 keywords:

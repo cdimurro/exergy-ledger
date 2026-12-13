@@ -2,7 +2,7 @@
 
 ## Summary
 
-Exergy Ledger is an open, Apache-2.0 four-layer physical-state energy-quality database linking immutable upstream publisher energy records (`MWh`) to physical states (`source_c`, `return_c`, `sink_c`, pressure, phase), deterministic thermodynamic exergy factors (`fx`) at `T0 = 20.0 C` via `quantity-and-quality`, non-overlapping canonical SQL views, and plain-language work-equivalent notation.
+Exergy Ledger is an open, MIT-licensed four-layer physical-state energy-quality database linking immutable upstream publisher energy records (`MWh`) to physical states (`source_c`, `return_c`, `sink_c`, pressure, phase), deterministic thermodynamic exergy factors (`fx`) at `T0 = 20.0 C` via `quantity-and-quality`, non-overlapping canonical SQL views, and plain-language work-equivalent notation.
 
 **Core release scope (what is verified vs. what is modeled):**
 1. **Verified Empirical Core (`data/published/`, GitHub Release assets):** Immutable upstream publisher values (`18,690` records in the v0.3 default build; `pass=18,690, warn=0, fail=0`) paired with deterministic Layer-3 thermodynamic bounds (`fx`, `fx_low`, `fx_high`, `fx_high_open`), `record_scope` deduplication classifications, and per-source missing-state (`F0`) accounting.
