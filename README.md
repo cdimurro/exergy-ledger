@@ -2,7 +2,7 @@
 
 **An open global database of energy quantity and energy quality.**
 
-Conventional energy statistics tell you how many megawatt-hours were produced or consumed, but not how much useful work that energy can actually perform. 1 MWh of electricity can deliver a 1 MWh of useful work, whereas 1 MWh of 80 °C hot water can at most deliver 0.17 MWh of useful work relative to a 20 °C environment.
+Conventional energy statistics tell you how many megawatt-hours were produced or consumed, but not how much useful work that energy can actually perform. 1 MWh of electricity can deliver 1 MWh of useful work, whereas 1 MWh of 80 °C hot water can at most deliver 0.17 MWh of useful work relative to a 20 °C environment.
 
 **Exergy Ledger** exists to bridge this gap. It combines major public energy datasets with physical state metadata (temperature, pressure, phase, and fuel basis) and computes deterministic **exergy quality (`fx`)**, **accessible exergy (`MWh_ex`)**, and plain-language work equivalents across global, national, regional, industrial, and facility scales.
 
