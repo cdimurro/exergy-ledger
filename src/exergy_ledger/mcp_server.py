@@ -16,7 +16,7 @@ except ImportError:  # pragma: no cover - standalone install outside the monorep
 from .chains import build_chain_views
 from .constants import CANONICAL_T0_C, SPEC_VERSION
 from .models import LedgerRecord
-from .notation import verify_ledger_notation
+from .notation import parse_ledger_notation, verify_ledger_notation
 from .recompute import recompute_records_t0
 from .resolver import resolve_temperature_state as _resolve_temperature
 from .storage import query_sqlite
@@ -235,8 +235,16 @@ def create_mcp_server(
     def verify_notation(notation: str) -> dict[str, Any]:
         """Independently re-derive and verify fx or fx bounds directly from a notation string."""
         try:
+            parsed = parse_ledger_notation(notation)
             ok, detail = verify_ledger_notation(notation)
-            return {"ok": ok, "notation": notation, "detail": detail}
+            return {
+                "ok": ok,
+                "notation": notation,
+                "detail": detail,
+                "unit": parsed.unit,
+                "base_unit": parsed.base_unit,
+                "energy_form": parsed.energy_form,
+            }
         except ValueError as exc:
             return {"ok": False, "notation": notation, "error": str(exc)}
 

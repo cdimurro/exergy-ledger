@@ -55,13 +55,31 @@ def _sql_type(col: str) -> str:
     return "TEXT"
 
 
+_EXPORT_SCOPE_COLUMNS: tuple[str, ...] = (
+    "scope_level",
+    "is_canonical_leaf",
+    "is_global_reconciled",
+)
+
+
+def _scope_by_record_id(records: Sequence[LedgerRecord]) -> dict[str, dict[str, Any]]:
+    return {row["record_id"]: row for row in compute_record_scope(records)}
+
+
 def write_csv(records: Sequence[LedgerRecord], path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
+    scope_map = _scope_by_record_id(records)
+    fieldnames = (*RECORD_COLUMNS, *_EXPORT_SCOPE_COLUMNS)
     with path.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=RECORD_COLUMNS)
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
         writer.writeheader()
         for rec in records:
-            writer.writerow(rec.to_dict())
+            row = rec.to_dict()
+            sc = scope_map.get(rec.record_id, {})
+            row["scope_level"] = sc.get("scope_level", "")
+            row["is_canonical_leaf"] = bool(sc.get("is_canonical_leaf", 0))
+            row["is_global_reconciled"] = bool(sc.get("is_global_reconciled", 0))
+            writer.writerow(row)
     return path
 
 
@@ -98,12 +116,21 @@ def write_parquet(records: Sequence[LedgerRecord], path: Path) -> Path:
         ) from exc
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    dicts = [r.to_dict() for r in records]
+    scope_map = _scope_by_record_id(records)
+    dicts = []
+    for rec in records:
+        row = rec.to_dict()
+        sc = scope_map.get(rec.record_id, {})
+        row["scope_level"] = sc.get("scope_level", "")
+        row["is_canonical_leaf"] = bool(sc.get("is_canonical_leaf", 0))
+        row["is_global_reconciled"] = bool(sc.get("is_global_reconciled", 0))
+        dicts.append(row)
+    export_cols = (*RECORD_COLUMNS, *_EXPORT_SCOPE_COLUMNS)
     fields = []
-    for col in RECORD_COLUMNS:
+    for col in export_cols:
         if col == "stage_order":
             dtype = pa.int32()
-        elif col == "fx_high_open":
+        elif col in {"fx_high_open", "is_canonical_leaf", "is_global_reconciled"}:
             dtype = pa.bool_()
         elif col in _SQL_REAL_COLS:
             dtype = pa.float64()
@@ -111,7 +138,7 @@ def write_parquet(records: Sequence[LedgerRecord], path: Path) -> Path:
             dtype = pa.string()
         fields.append(pa.field(col, dtype))
     schema = pa.schema(fields)
-    columns = {col: [d[col] for d in dicts] for col in RECORD_COLUMNS}
+    columns = {col: [d[col] for d in dicts] for col in export_cols}
     table = pa.Table.from_pydict(columns, schema=schema)
     pq.write_table(table, path, compression="zstd")
     return path

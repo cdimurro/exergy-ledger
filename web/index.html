@@ -11,7 +11,7 @@
     <div class="container">
       <div class="hero-top">
         <div>
-          <p class="eyebrow">OPEN PHYSICAL-STATE ENERGY QUALITY DATABASE · SPEC v<span id="spec-version">0.2</span></p>
+          <p class="eyebrow">OPEN PHYSICAL-STATE ENERGY QUALITY DATABASE · DATA v0.3 · SCHEMA v<span id="spec-version">0.2</span></p>
           <h1>Exergy Ledger Explorer</h1>
           <p class="subtitle">
             Inspect energy quantity alongside thermodynamic exergy quality (<em>f<sub>x</sub></em>),
@@ -170,11 +170,11 @@
       </article>
     </section>
 
-    <!-- Interactive Temperature Resolver (Barrier 2) -->
+    <!-- Interactive Temperature Resolver -->
     <section class="panel auditor-panel" aria-label="Missing temperature resolver">
       <div class="panel-head">
         <div>
-          <h2>Resolve a Missing Temperature (Barrier 2)</h2>
+          <h2>Resolve a Missing Temperature</h2>
           <p class="panel-sub">Convert steam pressure, site temperature, or a cited industrial process into thermodynamic bounds and a plain-language work equivalent — without inventing point estimates.</p>
         </div>
         <span id="resolver-badge" class="badge badge-muted">Ready</span>
@@ -210,14 +210,15 @@
         <span id="auditor-badge" class="badge badge-muted">Ready</span>
       </div>
       <div class="auditor-examples" id="auditor-examples">
-        <button type="button" class="btn-chip" data-notation="3 MWh_th, fx = 0.170 [Th = 80 C, T0 = 20 C]">Isothermal 80 °C</button>
-        <button type="button" class="btn-chip" data-notation="3 MWh_th, fx = 0.145 [Ts = 80 C, Tr = 60 C, T0 = 20 C]">Sensible 80/60 °C</button>
-        <button type="button" class="btn-chip" data-notation="4.5 MWh_th, fx = 0.082 [Tcold = 7 C, T0 = 30 C]">Cooling 7 °C</button>
-        <button type="button" class="btn-chip" data-notation="1000 MWh_th, fx = 0.21-0.56 [Th = 100-400 C, T0 = 20 C]">Closed Range 100–400 °C</button>
-        <button type="button" class="btn-chip" data-notation="1000 MWh_th, fx >= 0.77 [Th > 1000 C, T0 = 20 C]">Open &gt;1000 °C</button>
+        <button type="button" class="btn-chip" data-notation="1 MWh, fx = 0.17 [Th = 80 °C, T0 = 20 °C]">80 °C (Unqualified MWh)</button>
+        <button type="button" class="btn-chip" data-notation="1 MWh_th, fx = 0.17 [Th = 80 °C, T0 = 20 °C]">80 °C (Thermal MWh_th)</button>
+        <button type="button" class="btn-chip" data-notation="3 MWh_th, fx = 0.145 [Ts = 80 °C, Tr = 60 °C, T0 = 20 °C]">Sensible 80/60 °C</button>
+        <button type="button" class="btn-chip" data-notation="4.5 MWh_cooling, fx = 0.082 [Tcold = 7 °C, T0 = 30 °C]">Cooling 7 °C</button>
+        <button type="button" class="btn-chip" data-notation="1000 MWh_th, fx = 0.21-0.56 [Th = 100-400 °C, T0 = 20 °C]">Closed Range 100–400 °C</button>
+        <button type="button" class="btn-chip" data-notation="1000 MWh_th, fx >= 0.77 [Th > 1000 °C, T0 = 20 °C]">Open &gt;1000 °C</button>
       </div>
       <div class="auditor-input-row">
-        <input type="text" id="auditor-input" value="3 MWh_th, fx = 0.170 [Th = 80 C, T0 = 20 C]" aria-label="Exergy Ledger notation string" />
+        <input type="text" id="auditor-input" value="1 MWh, fx = 0.17 [Th = 80 °C, T0 = 20 °C]" aria-label="Exergy Ledger notation string" />
         <button type="button" id="btn-audit" class="btn-primary">Verify Notation</button>
       </div>
       <div id="auditor-result" class="auditor-result"></div>
@@ -272,11 +273,11 @@
         <div class="drawer-body">
           <div class="sql-toolbar">
             <button type="button" id="btn-load-duckdb" class="btn-primary">Load DuckDB-WASM Engine</button>
-            <button type="button" class="btn-chip sql-preset" data-sql="SELECT geo_code, stage, COUNT(*) AS rows, ROUND(SUM(energy_mwh), 1) AS total_mwh FROM 'exergy_ledger.parquet' GROUP BY 1, 2 ORDER BY total_mwh DESC LIMIT 15;">Top Geo × Stage</button>
-            <button type="button" class="btn-chip sql-preset" data-sql="SELECT geo_code, sector_code, source_c_min, source_c_max, ROUND(energy_mwh, 1) AS mwh, notation FROM 'exergy_ledger.parquet' WHERE stage = 'useful' AND stream_type = 'heat' AND COALESCE(source_c, source_c_max) <= 400 ORDER BY energy_mwh DESC LIMIT 20;">Low/Med Heat ≤400 °C</button>
-            <button type="button" class="btn-chip sql-preset" data-sql="SELECT fidelity_tier, evidence_class, COUNT(*) AS n, ROUND(SUM(energy_mwh), 1) AS mwh FROM 'exergy_ledger.parquet' GROUP BY 1, 2 ORDER BY 1, 2;">Fidelity Breakdown</button>
+            <button type="button" class="btn-chip sql-preset" data-sql="SELECT geo_code, source_id, COUNT(*) AS rows, ROUND(SUM(energy_mwh) / 1e6, 2) AS twh FROM 'exergy_ledger.parquet' WHERE is_global_reconciled GROUP BY 1, 2 ORDER BY twh DESC LIMIT 15;">Global Reconciled Top 15</button>
+            <button type="button" class="btn-chip sql-preset" data-sql="SELECT geo_code, sector_code, source_c_min, source_c_max, ROUND(energy_mwh / 1e6, 2) AS twh_th, notation FROM 'exergy_ledger.parquet' WHERE is_canonical_leaf AND stage = 'useful' AND stream_type = 'heat' AND COALESCE(source_c, source_c_max) <= 400 ORDER BY energy_mwh DESC LIMIT 20;">Low/Med Heat ≤400 °C</button>
+            <button type="button" class="btn-chip sql-preset" data-sql="SELECT scope_level, fidelity_tier, COUNT(*) AS n, ROUND(SUM(energy_mwh) / 1e6, 2) AS twh FROM 'exergy_ledger.parquet' WHERE is_canonical_leaf GROUP BY 1, 2 ORDER BY 1, 2;">Scope × Fidelity</button>
           </div>
-          <textarea id="sql-editor" rows="4" aria-label="SQL query">SELECT geo_code, stage, COUNT(*) AS rows, ROUND(SUM(energy_mwh), 1) AS total_mwh FROM 'exergy_ledger.parquet' GROUP BY 1, 2 ORDER BY total_mwh DESC LIMIT 15;</textarea>
+          <textarea id="sql-editor" rows="4" aria-label="SQL query">SELECT geo_code, source_id, COUNT(*) AS rows, ROUND(SUM(energy_mwh) / 1e6, 2) AS twh FROM 'exergy_ledger.parquet' WHERE is_global_reconciled GROUP BY 1, 2 ORDER BY twh DESC LIMIT 15;</textarea>
           <div class="sql-run-row">
             <button type="button" id="btn-run-sql" class="btn-primary" disabled>Run SQL Query</button>
             <span id="sql-timing" class="muted"></span>

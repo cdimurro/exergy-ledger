@@ -62,6 +62,7 @@ from .http_api import create_http_server, handle_api_request, serve_http
 from .models import RECORD_COLUMNS, LedgerRecord, ValidationIssue, ValidationReport
 from .notation import (
     ParsedLedgerNotation,
+    classify_energy_unit,
     explain_distinguishability,
     format_notation,
     format_plain_gloss,
@@ -127,6 +128,7 @@ __all__ = [
     "EquipmentPointRecord",
     "LedgerRecord",
     "ParsedLedgerNotation",
+    "classify_energy_unit",
     "PipelineConfig",
     "PriceSnapshotRecord",
     "ProjectCostRecord",

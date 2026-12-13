@@ -2,11 +2,24 @@
 
 **An open global database of energy quantity and energy quality.**
 
-Conventional energy statistics tell you how many megawatt-hours were produced or consumed, but not how much useful work that energy can actually perform. One megawatt-hour of electricity can deliver a full megawatt-hour of mechanical work or drive a heat pump to produce three megawatt-hours of heat, whereas one megawatt-hour of 80 °C hot water can deliver at most 0.17 megawatt-hours of work relative to a 20 °C environment.
+**[Explore in Browser (No Install)](https://cdimurro.github.io/exergy-ledger/)** · **[Download SQLite / Parquet / CSV](https://github.com/cdimurro/exergy-ledger/releases/latest)** · **[Data Card](DATA_CARD.md)** · **[Contributing](CONTRIBUTING.md)**
 
-**Exergy Ledger** bridges that gap. It combines major public energy datasets with physical state metadata (temperature, pressure, phase, and fuel basis) and computes deterministic **exergy quality (`fx`)**, **accessible exergy (`MWh_ex`)**, and plain-language work equivalents across global, national, regional, industrial, and facility scales.
+Conventional energy statistics tell you how many megawatt-hours were produced or consumed, but not how much useful work that energy can actually perform. Exergy Ledger reports **quantity and quality (`fx`) together** alongside the physical state that makes every number self-verifiable:
 
-> *Example (`T0 = 20 °C`):* `1 MWh of 80 °C heat can do at most the work of 0.17 MWh of electricity.`
+```text
+1 MWh,    fx = 0.17 [Th = 80 °C, T0 = 20 °C]   # source form unspecified
+1 MWh_th, fx = 0.17 [Th = 80 °C, T0 = 20 °C]   # explicitly thermal source
+```
+
+At a 20 °C reference environment (`T0`), `1 MWh` of 80 °C heat can perform at most `0.17 MWh` of useful work. Both unqualified (`MWh`) and explicitly typed (`MWh_th`, `MWh_e`, `MWh_cooling`) notation formats are supported across the Python library, CLI, HTTP API, MCP server, and browser auditor, along with minor formatting variations (`°C` vs `C`, `f_x`, `T_h`, Unicode `≥`/`–`, Kelvin inputs, and spaced/parenthesized qualifiers like `MWh(th)`).
+
+| Everyday Energy Stream (`T0 = 20 °C`) | Typical `fx` | Max Useful Work per 1 MWh | Example Notation |
+|---|---:|---:|---|
+| **Electricity** | `1.00` | `1.00 MWh` | `1 MWh_e, fx = 1.000` |
+| **Natural gas (HHV)** | `0.93` | `0.93 MWh` | `1 MWh_HHV, fx = 0.930 [basis = HHV, T_chem = 25 C]` |
+| **10 bar g saturated steam (184 °C)** | `0.36` | `0.36 MWh` | `1 MWh_th, fx = 0.359 [Th = 184 °C, T0 = 20 °C]` |
+| **80 °C hot water / process heat** | `0.17` | `0.17 MWh` | `1 MWh, fx = 0.17 [Th = 80 °C, T0 = 20 °C]` |
+| **7 °C chilled water (`T0 = 30 °C`)** | `0.08` | `0.08 MWh` | `1 MWh_cooling, fx = 0.082 [Tcold = 7 °C, T0 = 30 °C]` |
 
 ---
 
@@ -16,7 +29,7 @@ Conventional energy statistics tell you how many megawatt-hours were produced or
 - **Identify electrification and heat-pump opportunities:** Filter industrial and building thermal demand by temperature band (`<100 °C`, `100–400 °C`, `400–1000 °C`, `>1000 °C`) to see where heat pumps, mechanical vapor recompression, or direct electrification deliver the largest primary-energy savings.
 - **Analyze conversion chains from primary energy to useful work:** Trace energy and exergy retention across `primary -> secondary -> final -> useful -> applied` stages for real sectors and reference technologies.
 - **Measure data gaps in public energy statistics:** Use the built-in **Exergy Blindness Index** to see where national and industrial statistics omit temperature or carrier metadata (`F0`), without ever fabricating point estimates.
-- **Query anywhere:** Download ready-to-use **SQLite, Apache Parquet, CSV, JSONL, and Excel** files, explore in the browser with no install, call the read-only HTTP/CSV API, or connect AI assistants via the built-in MCP server.
+- **Query anywhere:** Download ready-to-use **SQLite, Apache Parquet, CSV, JSONL, and Excel** files, explore in the [browser explorer](https://cdimurro.github.io/exergy-ledger/) with no install, call the read-only HTTP/CSV API, or connect AI assistants via the built-in MCP server.
 
 ---
 
@@ -40,32 +53,44 @@ Optional local ingesters are also included for **NREL US manufacturing thermal b
 
 ## Quickstart
 
-### 1. Install the Python Package & CLI
+### 1. Download Ready-to-Query Files (Zero Setup)
+
+Grab the latest pre-built dataset directly from [GitHub Releases](https://github.com/cdimurro/exergy-ledger/releases/latest) (or explore live at [cdimurro.github.io/exergy-ledger](https://cdimurro.github.io/exergy-ledger/)):
 
 ```bash
+# SQLite (includes all pre-built analytical views)
+curl -LO https://github.com/cdimurro/exergy-ledger/releases/latest/download/exergy_ledger.sqlite
+
+# Apache Parquet (includes scope_level, is_canonical_leaf, and is_global_reconciled columns)
+curl -LO https://github.com/cdimurro/exergy-ledger/releases/latest/download/exergy_ledger.parquet
+```
+
+### 2. Install the Python Package & CLI
+
+```bash
+git clone https://github.com/cdimurro/exergy-ledger.git
+cd exergy-ledger
 pip install -e ".[dev]"
 ```
 
-Build the complete open database locally (downloads open upstream datasets automatically if not present) and run the automated validation suite:
+Rebuild the complete open database locally (downloads open upstream datasets automatically if not present) and run the automated validation suite:
 
 ```bash
 exergy-ledger build --download-missing --raw-dir data/raw --output-dir data/published --web-dir web
 exergy-ledger validate data/published/exergy_ledger.sqlite --release-mode --json-schema
 ```
 
-Pre-built **SQLite, Parquet, CSV, Excel, and JSONL** files with SHA-256 checksums are also published on the [GitHub Releases](https://github.com/cdimurro/exergy-ledger/releases) page.
+### 3. Query Ready-to-Use SQL Views (SQLite or DuckDB/Parquet)
 
-### 2. Query Ready-to-Use SQL Views
+The SQLite database includes pre-built analytical views for the most common questions, and the Parquet/CSV exports include `scope_level`, `is_canonical_leaf`, and `is_global_reconciled` flags for the same clean filtering in DuckDB, pandas, or R:
 
-The SQLite database includes pre-built analytical views for the most common questions:
-
-| View | Use It For |
-|---|---|
-| `v_global_reconciled` | Global final energy across 259 jurisdictions (`45,718 TWh`) ready for aggregation |
-| `v_electrification_opportunities_leaf` | Useful industrial process heat `<= 400 °C` ranked by energy volume (`148.2 TWh_th`) |
-| `v_multi_stage_chains` | Multi-stage conversion chains (`1,598` chains) comparing input and output exergy |
-| `v_facility_audits` | Metered US manufacturing plant audits (`7,925` records across `4,035` facilities) |
-| `v_reference_chains` | Exact thermodynamic benchmark chains (heat pumps vs. boilers, steam, chillers) |
+| SQLite View | Parquet Filter | Use It For |
+|---|---|---|
+| `v_global_reconciled` | `is_global_reconciled = true` | Global final energy across 259 jurisdictions (`45,718 TWh`) ready for aggregation |
+| `v_electrification_opportunities_leaf` | `is_canonical_leaf AND stage='useful' AND stream_type='heat' AND COALESCE(source_c, source_c_max) <= 400` | Useful industrial process heat `<= 400 °C` ranked by energy volume (`148.2 TWh_th`) |
+| `v_multi_stage_chains` | *(SQLite `chains` table)* | Multi-stage conversion chains (`1,598` chains) comparing input and output exergy |
+| `v_facility_audits` | `scope_level = 'facility_audit'` | Metered US manufacturing plant audits (`7,925` records across `4,035` facilities) |
+| `v_reference_chains` | `scope_level = 'reference'` | Exact thermodynamic benchmark chains (heat pumps vs. boilers, steam, chillers) |
 
 ```sql
 -- Top industrial heat-pump & electrification opportunities (<= 400 °C)
@@ -75,7 +100,7 @@ ORDER BY energy_mwh DESC
 LIMIT 10;
 ```
 
-### 3. Run the Cookbook Examples
+### 4. Run the Cookbook Examples
 
 ```bash
 python examples/01_quickstart_sql_and_views.py
@@ -83,15 +108,17 @@ python examples/02_recompute_t0_and_resolve.py
 python examples/03_electrification_and_useful_work.py
 ```
 
-### 4. Resolve Missing Temperatures & Recompute Ambient Conditions
-
-When a dataset omits temperature, Exergy Ledger resolves physical state in strict precedence — measured telemetry -> steam saturation pressure (IAPWS-IF97) -> cited literature range -> conservative unknown (`F0`) — without inventing point estimates:
+### 5. Verify Notation, Resolve Missing Temperatures & Recompute `T0`
 
 ```bash
-# Resolve 10 bar gauge saturated steam to temperature and exergy quality
+# Verify either unqualified or explicitly thermal notation
+exergy-ledger verify-notation "1 MWh, fx = 0.17 [Th = 80 °C, T0 = 20 °C]" --json
+exergy-ledger verify-notation "1 MWh_th, fx = 0.17 [Th = 80 °C, T0 = 20 °C]" --json
+
+# Resolve 10 bar gauge saturated steam to temperature and exergy quality (IAPWS-IF97)
 exergy-ledger resolve --pressure-bar-g 10 --energy-mwh 50
 
-# Look up a cited process temperature band
+# Look up a cited process temperature band (never invents a point estimate)
 exergy-ledger resolve --process-key pasteurization --energy-mwh 10
 
 # Recompute the entire database to a different reference temperature (e.g. 25 °C)
@@ -99,7 +126,7 @@ exergy-ledger recompute --input data/published/exergy_ledger.sqlite \
   --output data/published/exergy_ledger_t25.parquet --sink-c 25.0
 ```
 
-### 5. Launch the Browser Explorer, HTTP API, or MCP Server
+### 6. Launch the Browser Explorer, HTTP API, or MCP Server
 
 ```bash
 # Interactive browser explorer (DuckDB-WASM SQL drawer + live T0 slider) and read-only HTTP/CSV API

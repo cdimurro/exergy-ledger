@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-import math
-import re
-from dataclasses import dataclass
 from typing import Any
 
-from .constants import CHEMICAL_REF_C, KELVIN_OFFSET, T_SUN_K
+from ._notation_parser import (
+    ParsedLedgerNotation,
+    classify_energy_unit,
+    parse_ledger_notation,
+    verify_ledger_notation,
+)
+from .constants import CHEMICAL_REF_C
 from .models import LedgerRecord
 
 
@@ -263,132 +266,12 @@ def explain_distinguishability(rec: LedgerRecord) -> dict[str, Any]:
         }
 
 
-@dataclass(frozen=True)
-class ParsedLedgerNotation:
-    """Parsed representation of point, closed-range, or open-upper notation."""
-
-    quantity: float
-    unit: str
-    kind: str  # "point" | "range" | "open_lower"
-    fx: float | None = None
-    fx_low: float | None = None
-    fx_high: float | None = None
-    source_c: float | None = None
-    source_c_min: float | None = None
-    source_c_max: float | None = None
-    return_c: float | None = None
-    cold_service_c: float | None = None
-    sink_c: float | None = None
-
-
-_POINT_RE = re.compile(
-    r"^\s*(?P<qty>\d+(?:\.\d+)?)\s+(?P<unit>[A-Za-z0-9_]+)\s*,\s*"
-    r"fx\s*=\s*(?P<fx>\d+(?:\.\d+)?)(?:\s*\[(?P<bracket>[^\]]+)\])?\s*$"
-)
-_RANGE_RE = re.compile(
-    r"^\s*(?P<qty>\d+(?:\.\d+)?)\s+(?P<unit>[A-Za-z0-9_]+)\s*,\s*"
-    r"fx\s*=\s*(?P<fx_lo>\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(?P<fx_hi>\d+(?:\.\d+)?)"
-    r"(?:\s*\[(?P<bracket>[^\]]+)\])?\s*$"
-)
-_OPEN_RE = re.compile(
-    r"^\s*(?P<qty>\d+(?:\.\d+)?)\s+(?P<unit>[A-Za-z0-9_]+)\s*,\s*"
-    r"fx\s*>=\s*(?P<fx_lo>\d+(?:\.\d+)?)(?:\s*\[(?P<bracket>[^\]]+)\])?\s*$"
-)
-
-
-def parse_ledger_notation(text: str) -> ParsedLedgerNotation:
-    """Parse point, bounded range, or open-ended >= Exergy Ledger notation."""
-    if m := _RANGE_RE.match(text):
-        bracket = m.group("bracket") or ""
-        t_range = re.search(
-            r"Th\s*=\s*(?P<lo>-?\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(?P<hi>-?\d+(?:\.\d+)?)\s*°?C",
-            bracket,
-        )
-        t0_m = re.search(r"T0\s*=\s*(?P<t0>-?\d+(?:\.\d+)?)\s*°?C", bracket)
-        return ParsedLedgerNotation(
-            quantity=float(m.group("qty")),
-            unit=m.group("unit"),
-            kind="range",
-            fx_low=float(m.group("fx_lo")),
-            fx_high=float(m.group("fx_hi")),
-            source_c_min=float(t_range.group("lo")) if t_range else None,
-            source_c_max=float(t_range.group("hi")) if t_range else None,
-            sink_c=float(t0_m.group("t0")) if t0_m else None,
-        )
-
-    if m := _OPEN_RE.match(text):
-        bracket = m.group("bracket") or ""
-        t_open = re.search(r"Th\s*>\s*(?P<lo>-?\d+(?:\.\d+)?)\s*°?C", bracket)
-        t0_m = re.search(r"T0\s*=\s*(?P<t0>-?\d+(?:\.\d+)?)\s*°?C", bracket)
-        return ParsedLedgerNotation(
-            quantity=float(m.group("qty")),
-            unit=m.group("unit"),
-            kind="open_lower",
-            fx_low=float(m.group("fx_lo")),
-            source_c_min=float(t_open.group("lo")) if t_open else None,
-            sink_c=float(t0_m.group("t0")) if t0_m else None,
-        )
-
-    if m := _POINT_RE.match(text):
-        bracket = m.group("bracket") or ""
-        th_m = re.search(r"T[hs]\s*=\s*(?P<th>-?\d+(?:\.\d+)?)\s*°?C", bracket)
-        tr_m = re.search(r"Tr\s*=\s*(?P<tr>-?\d+(?:\.\d+)?)\s*°?C", bracket)
-        tc_m = re.search(r"Tcold\s*=\s*(?P<tc>-?\d+(?:\.\d+)?)\s*°?C", bracket)
-        t0_m = re.search(r"T0\s*=\s*(?P<t0>-?\d+(?:\.\d+)?)\s*°?C", bracket)
-        return ParsedLedgerNotation(
-            quantity=float(m.group("qty")),
-            unit=m.group("unit"),
-            kind="point",
-            fx=float(m.group("fx")),
-            source_c=float(th_m.group("th")) if th_m else None,
-            return_c=float(tr_m.group("tr")) if tr_m else None,
-            cold_service_c=float(tc_m.group("tc")) if tc_m else None,
-            sink_c=float(t0_m.group("t0")) if t0_m else None,
-        )
-
-    raise ValueError(f"unrecognized Exergy Ledger notation: {text!r}")
-
-
-def verify_ledger_notation(text: str, tolerance: float = 0.0055) -> tuple[bool, str]:
-    """Independently re-derive and check fx or fx bounds directly from notation text."""
-    p = parse_ledger_notation(text)
-    if p.sink_c is None:
-        return False, "notation declares no reference temperature T0"
-    t0 = p.sink_c + KELVIN_OFFSET
-    if p.kind == "range":
-        if (
-            p.source_c_min is None
-            or p.source_c_max is None
-            or p.fx_low is None
-            or p.fx_high is None
-        ):
-            return False, "range notation missing Th bounds"
-        lo = 1.0 - t0 / (p.source_c_min + KELVIN_OFFSET)
-        hi = 1.0 - t0 / (p.source_c_max + KELVIN_OFFSET)
-        ok = abs(lo - p.fx_low) <= tolerance and abs(hi - p.fx_high) <= tolerance
-        return (
-            ok,
-            f"recomputed [{lo:.3f}, {hi:.3f}] vs stated [{p.fx_low:.2f}, {p.fx_high:.2f}]",
-        )
-    if p.kind == "open_lower":
-        if p.source_c_min is None or p.fx_low is None:
-            return False, "open notation missing lower Th bound"
-        lo = 1.0 - t0 / (p.source_c_min + KELVIN_OFFSET)
-        ok = abs(lo - p.fx_low) <= tolerance
-        return ok, f"recomputed >= {lo:.3f} vs stated >= {p.fx_low:.2f}"
-    assert p.fx is not None
-    if "_solar" in p.unit.lower():
-        r = t0 / T_SUN_K
-        recomp = 1.0 - (4.0 / 3.0) * r + (1.0 / 3.0) * (r**4)
-    elif p.cold_service_c is not None:
-        recomp = t0 / (p.cold_service_c + KELVIN_OFFSET) - 1.0
-    elif p.source_c is not None and p.return_c is not None:
-        ts = p.source_c + KELVIN_OFFSET
-        tr = p.return_c + KELVIN_OFFSET
-        recomp = 1.0 - t0 * math.log(ts / tr) / (ts - tr)
-    elif p.source_c is not None:
-        recomp = 1.0 - t0 / (p.source_c + KELVIN_OFFSET)
-    else:
-        return False, "insufficient state variables in bracket to verify"
-    ok = abs(recomp - p.fx) <= tolerance
-    return ok, f"recomputed {recomp:.4f} vs stated {p.fx:.3f}"
+__all__ = [
+    "ParsedLedgerNotation",
+    "classify_energy_unit",
+    "explain_distinguishability",
+    "format_notation",
+    "format_plain_gloss",
+    "parse_ledger_notation",
+    "verify_ledger_notation",
+]

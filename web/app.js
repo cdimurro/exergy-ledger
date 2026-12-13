@@ -135,92 +135,161 @@
   }
 
   // --- Self-Verifying Notation Auditor ---
+  function classifyEnergyUnit(unitRaw) {
+    const cleaned = String(unitRaw || "").trim().replace(/\s+/g, " ");
+    const baseRe = /^(MMBtu|MWh|kWh|GWh|TWh|Wh|ktoe|Mtoe|toe|PJ|TJ|GJ|MJ|kJ|J|Btu|therms?|kcal|cal)(?:(?:[_\-\s]+|\()([A-Za-z0-9_/\-]+)\)?)?$/i;
+    const compactRe = /^(TWh|GWh|MWh|kWh|Wh|PJ|TJ|GJ|MJ|kJ|MMBtu|ktoe|Mtoe|toe)(th|thermal|heat|el|elec|e|ex|cooling|cool|solar|mech|work|fuel|hhv|lhv)$/i;
+    const m = baseRe.exec(cleaned) || compactRe.exec(cleaned);
+    if (!m) return { baseUnit: cleaned, energyForm: "unspecified" };
+    const baseUnit = m[1];
+    const qual = (m[2] || "").trim().toLowerCase();
+    if (!qual) return { baseUnit, energyForm: "unspecified" };
+    const tokens = qual.split(/[_\-\s/]+/).filter(Boolean);
+    if (tokens.some((t) => ["solar", "rad", "radiation"].includes(t))) return { baseUnit, energyForm: "solar" };
+    if (tokens.some((t) => ["cool", "cooling", "cold", "chilled"].includes(t))) return { baseUnit, energyForm: "cooling" };
+    if (tokens.some((t) => ["th", "thermal", "heat"].includes(t))) return { baseUnit, energyForm: "thermal" };
+    if (tokens.some((t) => ["ex", "exergy"].includes(t))) return { baseUnit, energyForm: "exergy" };
+    if (tokens.some((t) => ["e", "el", "elec", "electric", "electricity"].includes(t))) return { baseUnit, energyForm: "electricity" };
+    if (tokens.some((t) => ["mech", "mechanical", "work", "shaft"].includes(t))) return { baseUnit, energyForm: "mechanical" };
+    if (tokens.some((t) => ["hhv", "lhv", "fuel", "ng", "gas", "coal", "diesel", "crude", "oil", "bio"].includes(t))) return { baseUnit, energyForm: "fuel" };
+    return { baseUnit, energyForm: "unspecified" };
+  }
+
+  function parseTempC(valStr, unitStr) {
+    const v = parseFloat(valStr);
+    return unitStr && unitStr.trim().toUpperCase() === "K" ? v - KELVIN_OFFSET : v;
+  }
+
   function auditNotation(inputText) {
-    const text = String(inputText || "").trim();
+    const norm = String(inputText || "")
+      .replace(/\u00a0/g, " ")
+      .trim()
+      .replace(/≥/g, ">=")
+      .replace(/≤/g, "<=")
+      .replace(/℃/g, "°C")
+      .replace(/≈|~=/g, "=")
+      .replace(/[–—−]/g, "-")
+      .replace(/\s+/g, " ");
     const tol = 0.0055;
-    const rangeRe = /^\s*(\d+(?:\.\d+)?)\s+([A-Za-z0-9_]+)\s*,\s*fx\s*=\s*(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)(?:\s*\[([^\]]+)\])?\s*$/;
-    const openRe = /^\s*(\d+(?:\.\d+)?)\s+([A-Za-z0-9_]+)\s*,\s*fx\s*>=\s*(\d+(?:\.\d+)?)(?:\s*\[([^\]]+)\])?\s*$/;
-    const pointRe = /^\s*(\d+(?:\.\d+)?)\s+([A-Za-z0-9_]+)\s*,\s*fx\s*=\s*(\d+(?:\.\d+)?)(?:\s*\[([^\]]+)\])?\s*$/;
+
+    let head = norm, bracket = "";
+    const sqM = /\[([^\]]+)\]\s*$/.exec(norm);
+    const parM = !sqM ? /\(([^)]*(?:=|>)[^)]*)\)\s*$/.exec(norm) : null;
+    if (sqM) {
+      head = norm.slice(0, sqM.index).trim();
+      bracket = sqM[1].trim();
+    } else if (parM) {
+      head = norm.slice(0, parM.index).trim();
+      bracket = parM[1].trim();
+    }
+
+    const prefix = "^\\s*(\\d{1,3}(?:,\\d{3})*(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)\\s*([A-Za-z][A-Za-z0-9_/\\-]*(?:\\s*\\([A-Za-z0-9_/\\-]+\\)|\\s+(?:th|thermal|heat|e|el|elec|ex|cooling|cool|solar|mech|work|fuel|HHV|LHV))?)(?:\\s*[,;|]\\s*|\\s+)f_?x\\s*";
+    const rangeSep = "(?:\\s*-\\s*|\\s+to\\s+|\\s*\\.\\.\\s*)";
+    const rangeRe = new RegExp(prefix + "(?:=|:)\\s*(\\d+(?:\\.\\d+)?)" + rangeSep + "(\\d+(?:\\.\\d+)?)\\s*$", "i");
+    const openRe = new RegExp(prefix + ">=\\s*(\\d+(?:\\.\\d+)?)\\s*$", "i");
+    const pointRe = new RegExp(prefix + "(?:=|:)\\s*(\\d+(?:\\.\\d+)?)\\s*$", "i");
+
+    const num = "(-?\\d+(?:\\.\\d+)?)";
+    const tu = "(°\\s*C|deg\\s*C|C|K)";
+    const hotKey = "\\bT_?(?:h|hot|source|s|supply)";
+    const retKey = "\\bT_?(?:r|return)";
+    const coldKey = "\\bT_?(?:cold|c)";
+    const t0Key = "\\bT_?(?:0|amb|sink|ref)";
+
+    const tRangeRe = new RegExp(hotKey + "\\s*(?:=|:)\\s*" + num + "\\s*" + tu + "?" + rangeSep + num + "\\s*" + tu + "\\b", "i");
+    const tOpenRe = new RegExp(hotKey + "\\s*>=?\\s*" + num + "\\s*" + tu + "\\b", "i");
+    const thRe = new RegExp(hotKey + "\\s*(?:=|:)\\s*" + num + "\\s*" + tu + "\\b", "i");
+    const trRe = new RegExp(retKey + "\\s*(?:=|:)\\s*" + num + "\\s*" + tu + "\\b", "i");
+    const tcRe = new RegExp(coldKey + "\\s*(?:=|:)\\s*" + num + "\\s*" + tu + "\\b", "i");
+    const t0Re = new RegExp(t0Key + "\\s*(?:=|:)\\s*" + num + "\\s*" + tu + "\\b", "i");
+
+    const t0m = t0Re.exec(bracket);
+    const t0C = t0m ? parseTempC(t0m[1], t0m[2]) : null;
 
     let m;
-    if ((m = rangeRe.exec(text))) {
-      const bracket = m[5] || "";
-      const tr = /Th\s*=\s*(-?\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(-?\d+(?:\.\d+)?)\s*°?C/.exec(bracket);
-      const t0m = /T0\s*=\s*(-?\d+(?:\.\d+)?)\s*°?C/.exec(bracket);
-      if (!tr || !t0m) return { ok: false, message: "Missing Th range or T0 in bracket." };
-      const loC = parseFloat(tr[1]), hiC = parseFloat(tr[2]), t0C = parseFloat(t0m[1]);
+    if ((m = rangeRe.exec(head))) {
+      const unitInfo = classifyEnergyUnit(m[2]);
+      const tr = tRangeRe.exec(bracket);
+      if (!tr || t0C === null) return { ok: false, message: "Missing Th range or T0 in bracket.", ...unitInfo, unit: m[2] };
+      const loC = parseTempC(tr[1], tr[2] || tr[4]), hiC = parseTempC(tr[3], tr[4]);
       const stLo = parseFloat(m[3]), stHi = parseFloat(m[4]);
       const reLo = carnotFx(loC, t0C), reHi = carnotFx(hiC, t0C);
       const ok = Math.abs(reLo - stLo) <= tol && Math.abs(reHi - stHi) <= tol;
       return {
         ok,
+        unit: m[2],
+        ...unitInfo,
         equation: "fx = 1 - T0(K) / Th(K)  [closed temperature interval]",
         substitution: `fx_low = 1 - ${(t0C + KELVIN_OFFSET).toFixed(2)} / ${(loC + KELVIN_OFFSET).toFixed(2)} = ${reLo.toFixed(4)} | fx_high = 1 - ${(t0C + KELVIN_OFFSET).toFixed(2)} / ${(hiC + KELVIN_OFFSET).toFixed(2)} = ${reHi.toFixed(4)}`,
         summary: `Recomputed [${reLo.toFixed(3)}, ${reHi.toFixed(3)}] vs stated [${stLo.toFixed(2)}, ${stHi.toFixed(2)}]`,
       };
     }
 
-    if ((m = openRe.exec(text))) {
-      const bracket = m[4] || "";
-      const to = /Th\s*>\s*(-?\d+(?:\.\d+)?)\s*°?C/.exec(bracket);
-      const t0m = /T0\s*=\s*(-?\d+(?:\.\d+)?)\s*°?C/.exec(bracket);
-      if (!to || !t0m) return { ok: false, message: "Missing Th > lower bound or T0 in bracket." };
-      const loC = parseFloat(to[1]), t0C = parseFloat(t0m[1]), stLo = parseFloat(m[3]);
+    if ((m = openRe.exec(head))) {
+      const unitInfo = classifyEnergyUnit(m[2]);
+      const to = tOpenRe.exec(bracket);
+      if (!to || t0C === null) return { ok: false, message: "Missing Th > lower bound or T0 in bracket.", ...unitInfo, unit: m[2] };
+      const loC = parseTempC(to[1], to[2]), stLo = parseFloat(m[3]);
       const reLo = carnotFx(loC, t0C);
       const ok = Math.abs(reLo - stLo) <= tol;
       return {
         ok,
+        unit: m[2],
+        ...unitInfo,
         equation: "fx >= 1 - T0(K) / Th_min(K)  [open upper temperature bin]",
         substitution: `fx_low = 1 - ${(t0C + KELVIN_OFFSET).toFixed(2)} / ${(loC + KELVIN_OFFSET).toFixed(2)} = ${reLo.toFixed(4)}`,
         summary: `Recomputed >= ${reLo.toFixed(3)} vs stated >= ${stLo.toFixed(2)}`,
       };
     }
 
-    if ((m = pointRe.exec(text))) {
-      const unit = m[2], stFx = parseFloat(m[3]), bracket = m[4] || "";
-      const thM = /T[hs]\s*=\s*(-?\d+(?:\.\d+)?)\s*°?C/.exec(bracket);
-      const trM = /Tr\s*=\s*(-?\d+(?:\.\d+)?)\s*°?C/.exec(bracket);
-      const tcM = /Tcold\s*=\s*(-?\d+(?:\.\d+)?)\s*°?C/.exec(bracket);
-      const t0M = /T0\s*=\s*(-?\d+(?:\.\d+)?)\s*°?C/.exec(bracket);
-      if (!t0M) return { ok: false, message: "Notation declares no reference temperature T0." };
-      const t0C = parseFloat(t0M[1]);
+    if ((m = pointRe.exec(head))) {
+      const unit = m[2], stFx = parseFloat(m[3]);
+      const unitInfo = classifyEnergyUnit(unit);
+      if (t0C === null) return { ok: false, message: "Notation declares no reference temperature T0.", unit, ...unitInfo };
+      const tRangeM = tRangeRe.exec(bracket);
+      if (tRangeM) {
+        const lo = carnotFx(parseTempC(tRangeM[1], tRangeM[2] || tRangeM[4]), t0C);
+        const hi = carnotFx(parseTempC(tRangeM[3], tRangeM[4]), t0C);
+        return {
+          ok: false,
+          unit,
+          ...unitInfo,
+          equation: "fx = [1 - T0/Th_min, 1 - T0/Th_max]  [bounded temperature interval]",
+          substitution: `Recomputed interval fx = ${lo.toFixed(4)}-${hi.toFixed(4)} vs scalar stated fx = ${stFx.toFixed(3)}`,
+          summary: `Scalar fx = ${stFx.toFixed(3)} does not match bounded interval ${lo.toFixed(2)}-${hi.toFixed(2)}`,
+        };
+      }
+      const thM = thRe.exec(bracket);
+      const trM = trRe.exec(bracket);
+      const tcM = tcRe.exec(bracket);
       let recomp, eq, sub;
-      if (unit.toLowerCase().includes("_solar")) {
+      if (unitInfo.energyForm === "solar" || unit.toLowerCase().includes("_solar")) {
         recomp = petelaSolarFx(t0C);
         eq = "fx = 1 - (4/3)(T0/Tsun) + (1/3)(T0/Tsun)^4  [Petela solar]";
         sub = `T0 = ${(t0C + KELVIN_OFFSET).toFixed(2)} K, Tsun = ${T_SUN_K} K => fx = ${recomp.toFixed(4)}`;
       } else if (tcM) {
-        const tc = parseFloat(tcM[1]);
+        const tc = parseTempC(tcM[1], tcM[2]);
         recomp = coolingFx(tc, t0C);
         eq = "fx = T0(K) / Tcold(K) - 1  [cooling minimum work]";
         sub = `fx = ${(t0C + KELVIN_OFFSET).toFixed(2)} / ${(tc + KELVIN_OFFSET).toFixed(2)} - 1 = ${recomp.toFixed(4)}`;
       } else if (thM && trM) {
-        const ts = parseFloat(thM[1]), tr = parseFloat(trM[1]);
+        const ts = parseTempC(thM[1], thM[2]), tr = parseTempC(trM[1], trM[2]);
         recomp = sensibleFx(ts, tr, t0C);
         eq = "fx = 1 - T0 * ln(Ts/Tr) / (Ts - Tr)  [sensible log-mean]";
         sub = `Ts = ${(ts + KELVIN_OFFSET).toFixed(2)} K, Tr = ${(tr + KELVIN_OFFSET).toFixed(2)} K, T0 = ${(t0C + KELVIN_OFFSET).toFixed(2)} K => fx = ${recomp.toFixed(4)}`;
       } else if (thM) {
-        const th = parseFloat(thM[1]);
+        const th = parseTempC(thM[1], thM[2]);
         recomp = carnotFx(th, t0C);
         eq = "fx = 1 - T0(K) / Th(K)  [Carnot isothermal]";
         sub = `fx = 1 - ${(t0C + KELVIN_OFFSET).toFixed(2)} / ${(th + KELVIN_OFFSET).toFixed(2)} = ${recomp.toFixed(4)}`;
       } else {
-        const rangeM = bracket.match(/Th\s*=\s*(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)\s*C/i);
-        if (rangeM) {
-          const lo = carnotFx(parseFloat(rangeM[1]), t0C);
-          const hi = carnotFx(parseFloat(rangeM[2]), t0C);
-          return {
-            ok: false,
-            equation: "fx = [1 - T0/Th_min, 1 - T0/Th_max]  [bounded temperature interval]",
-            substitution: `Recomputed interval fx = ${lo.toFixed(4)}-${hi.toFixed(4)} vs scalar stated fx = ${stFx.toFixed(3)}`,
-            summary: `Scalar fx = ${stFx.toFixed(3)} does not match bounded interval ${lo.toFixed(2)}-${hi.toFixed(2)}`,
-          };
-        }
-        return { ok: false, message: "Insufficient physical-state variables in bracket to verify." };
+        return { ok: false, message: "Insufficient physical-state variables in bracket to verify.", unit, ...unitInfo };
       }
       const ok = Math.abs(recomp - stFx) <= tol;
       return {
         ok,
+        unit,
+        ...unitInfo,
         equation: eq,
         substitution: sub,
         summary: `Recomputed ${recomp.toFixed(4)} vs stated ${stFx.toFixed(3)} (|Δ| = ${Math.abs(recomp - stFx).toFixed(4)})`,
@@ -235,18 +304,21 @@
     const res = auditNotation(val);
     const badge = $("auditor-badge");
     const box = $("auditor-result");
+    const formLine = res.energyForm
+      ? `\nEnergy form:  ${res.energyForm === "unspecified" ? `unspecified (${res.unit || res.baseUnit})` : `${res.energyForm} (${res.unit})`}`
+      : "";
     if (res.ok) {
       badge.className = "badge badge-ok";
       badge.textContent = "[VERIFIED]";
       box.className = "auditor-result ok";
-      box.textContent = `Status:       [VERIFIED]\nEquation:     ${res.equation}\nSubstitution: ${res.substitution}\nCheck:        ${res.summary}`;
+      box.textContent = `Status:       [VERIFIED]${formLine}\nEquation:     ${res.equation}\nSubstitution: ${res.substitution}\nCheck:        ${res.summary}`;
     } else {
       badge.className = "badge badge-err";
       badge.textContent = "[MISMATCH]";
       box.className = "auditor-result err";
       box.textContent = res.equation
-        ? `Status:       [MISMATCH]\nEquation:     ${res.equation}\nSubstitution: ${res.substitution}\nCheck:        ${res.summary}`
-        : `Status:       [MISMATCH]\nDetail:       ${res.message}`;
+        ? `Status:       [MISMATCH]${formLine}\nEquation:     ${res.equation}\nSubstitution: ${res.substitution}\nCheck:        ${res.summary}`
+        : `Status:       [MISMATCH]${formLine}\nDetail:       ${res.message}`;
     }
   }
 

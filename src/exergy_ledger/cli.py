@@ -19,7 +19,7 @@ from .ingesters import (
     ingest_xai4heat_csv,
 )
 from .models import LedgerRecord
-from .notation import verify_ledger_notation
+from .notation import parse_ledger_notation, verify_ledger_notation
 from .pipeline import PipelineConfig, run_build
 from .recompute import recompute_records_t0
 from .storage import (
@@ -230,13 +230,22 @@ def _cmd_chains(args: argparse.Namespace) -> int:
 
 
 def _cmd_verify_notation(args: argparse.Namespace) -> int:
-    ok, detail = verify_ledger_notation(args.notation)
+    try:
+        parsed = parse_ledger_notation(args.notation)
+        ok, detail = verify_ledger_notation(args.notation)
+        payload = {
+            "ok": ok,
+            "notation": args.notation,
+            "detail": detail,
+            "unit": parsed.unit,
+            "base_unit": parsed.base_unit,
+            "energy_form": parsed.energy_form,
+        }
+    except ValueError as exc:
+        ok, detail = False, str(exc)
+        payload = {"ok": False, "notation": args.notation, "detail": detail}
     if args.json:
-        print(
-            json.dumps(
-                {"ok": ok, "notation": args.notation, "detail": detail}, indent=2
-            )
-        )
+        print(json.dumps(payload, indent=2))
     else:
         print(f"{'PASS' if ok else 'FAIL'}: {detail}")
     return 0 if ok else 1

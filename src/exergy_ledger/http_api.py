@@ -17,7 +17,7 @@ from .api_analytics import ANALYTICS_ROUTES
 from .companion_routes import COMPANION_ROUTES, handle_companion_public
 from .constants import SPEC_VERSION
 from .models import RECORD_COLUMNS, LedgerRecord
-from .notation import verify_ledger_notation
+from .notation import parse_ledger_notation, verify_ledger_notation
 from .recompute import recompute_record_t0
 from .storage import query_sqlite
 from .vocab import load_sources
@@ -195,10 +195,21 @@ def _verify_notation(qs: dict[str, list[str]]) -> tuple[int, dict[str, str], byt
             400, {"ok": False, "error": "missing required query parameter: notation"}
         )
     try:
+        parsed = parse_ledger_notation(notation)
         ok, detail = verify_ledger_notation(notation)
     except ValueError as exc:
         return _json_resp(200, {"ok": False, "notation": notation, "detail": str(exc)})
-    return _json_resp(200, {"ok": ok, "notation": notation, "detail": detail})
+    return _json_resp(
+        200,
+        {
+            "ok": ok,
+            "notation": notation,
+            "detail": detail,
+            "unit": parsed.unit,
+            "base_unit": parsed.base_unit,
+            "energy_form": parsed.energy_form,
+        },
+    )
 
 
 def _export_csv(
