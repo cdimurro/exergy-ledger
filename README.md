@@ -188,3 +188,5 @@ The Exergy Lab stack is five MIT-licensed repositories, each depending only on t
 - **Code & schemas:** MIT (`LICENSE`, `NOTICE`)
 - **Published datasets:** Attributed under upstream open licenses (`CC0-1.0`, `CC-BY-4.0`, `US-Gov-Public-Domain`)
 - **Citation metadata:** [`CITATION.cff`](CITATION.cff)
+
+<!-- mcp-name: io.github.cdimurro/exergy-ledger -->

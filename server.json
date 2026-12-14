@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.cdimurro/exergy-ledger",
+  "title": "Exergy Ledger",
+  "description": "Open physical-state database for energy quality, material circularity, and biosphere restoration.",
+  "repository": {
+    "url": "https://github.com/cdimurro/exergy-ledger",
+    "source": "github"
+  },
+  "websiteUrl": "https://exergyfactor.com",
+  "version": "0.4.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "exergy-ledger",
+      "version": "0.4.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
