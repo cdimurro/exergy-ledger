@@ -286,6 +286,26 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_download_db(args: argparse.Namespace) -> int:
+    from .db_cache import download_published_db
+
+    path = download_published_db(
+        args.output,
+        version=args.version,
+        force=args.force,
+    )
+    payload = {
+        "ok": True,
+        "db_path": str(path),
+        "bytes": path.stat().st_size,
+    }
+    if args.json:
+        print(json.dumps(payload, indent=2))
+    else:
+        print(f"Published database ready -> {path} ({payload['bytes']:,} bytes)")
+    return 0
+
+
 def register_extended_commands(sub: argparse._SubParsersAction[Any]) -> None:
     """Attach Mechanisms A-E subcommands onto the main CLI parser."""
     w = sub.add_parser(
@@ -414,6 +434,24 @@ def register_extended_commands(sub: argparse._SubParsersAction[Any]) -> None:
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=8080)
     sv.set_defaults(func=_cmd_serve)
+
+    dl = sub.add_parser(
+        "download-db",
+        help="Download and SHA-256-verify the published SQLite database into the local cache.",
+    )
+    dl.add_argument(
+        "--output", default=None, help="Destination path for exergy_ledger.sqlite"
+    )
+    dl.add_argument(
+        "--version",
+        default=None,
+        help="Release version tag (defaults to package version)",
+    )
+    dl.add_argument(
+        "--force", action="store_true", help="Re-download even if cached file exists"
+    )
+    dl.add_argument("--json", action="store_true")
+    dl.set_defaults(func=_cmd_download_db)
 
     from .cli_companion import register_companion_commands
 

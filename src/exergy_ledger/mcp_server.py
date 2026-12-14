@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import os
 import sqlite3
 from pathlib import Path
 from typing import Any, Sequence
@@ -15,6 +14,7 @@ except ImportError:  # pragma: no cover - standalone install outside the monorep
 
 from .chains import build_chain_views
 from .constants import CANONICAL_T0_C, SPEC_VERSION
+from .db_cache import ensure_published_db, resolve_db_path
 from .models import LedgerRecord
 from .notation import parse_ledger_notation, verify_ledger_notation
 from .recompute import recompute_records_t0
@@ -43,11 +43,7 @@ _OPPORTUNITY_SQL = (
 
 
 def _resolve_db_path(db_path: Path | str | None = None) -> Path:
-    if db_path is not None:
-        return Path(db_path)
-    return Path(
-        os.environ.get("EXERGY_LEDGER_DB") or "data/published/exergy_ledger.sqlite"
-    )
+    return resolve_db_path(db_path)
 
 
 def _resolve_tool(**state: Any) -> dict[str, Any]:
@@ -66,7 +62,13 @@ def create_mcp_server(
     server = Server("exergy-ledger", instructions=INSTRUCTIONS)
 
     def _missing() -> dict[str, Any]:
-        return {"ok": False, "error": f"database not found at {target_db}"}
+        return {
+            "ok": False,
+            "error": (
+                f"database not found at {target_db}; run 'exergy-ledger download-db' "
+                "or set EXERGY_LEDGER_DB"
+            ),
+        }
 
     @server.tool()
     def list_sources() -> dict[str, Any]:
@@ -395,9 +397,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="Expose public companion price/project/accounting MCP tools.",
     )
+    parser.add_argument(
+        "--no-auto-download",
+        action="store_true",
+        help="Disable automatic download of the published SQLite database when missing.",
+    )
     parsed = parser.parse_args(argv)
+    resolved_db = ensure_published_db(
+        parsed.db, auto_download=not parsed.no_auto_download
+    )
     return create_mcp_server(
-        db_path=parsed.db, include_companion=True if parsed.include_companion else None
+        db_path=resolved_db,
+        include_companion=True if parsed.include_companion else None,
     ).run_stdio()
 
 
