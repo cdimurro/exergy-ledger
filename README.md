@@ -69,7 +69,7 @@ exergy-ledger build --download-missing --raw-dir data/raw --output-dir data/publ
 exergy-ledger validate data/published/exergy_ledger.sqlite --release-mode --json-schema
 ```
 
-Pre-built **SQLite, Parquet, CSV, Excel, and JSONL** files with SHA-256 checksums are published with the [v0.4.3 data release](https://github.com/cdimurro/exergy-ledger/releases/tag/v0.4.3). Package `0.4.5rc1` defaults to that unchanged dataset. Run `exergy-ledger download-db` to populate the versioned cache; the default asset is checked against an embedded digest, the expected schema and row count, and SQLite `quick_check` before use. The default cached asset is revalidated offline at startup. No download falls back to `latest`. For another dataset tag, `download-db --version <tag>` requires the checksum from that exact release.
+Pre-built **SQLite, Parquet, CSV, Excel, and JSONL** files with SHA-256 checksums are published with the [v0.4.3 data release](https://github.com/cdimurro/exergy-ledger/releases/tag/v0.4.3). Package `0.4.5` defaults to that unchanged dataset. Run `exergy-ledger download-db` to populate the versioned cache; the default asset is checked against an embedded digest, the expected schema and row count, and SQLite `quick_check` before use. The default cached asset is revalidated offline at startup. No download falls back to `latest`. For another dataset tag, `download-db --version <tag>` requires the checksum from that exact release.
 
 ### 2. Query Ready-to-Use SQL Views
 

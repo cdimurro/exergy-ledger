@@ -95,7 +95,7 @@ def test_stdio_protocol_contract(db, offered, negotiated, structured, framed):
     )
     init, ping, listing, call = (reply["result"] for reply in replies)
     assert init["protocolVersion"] == negotiated
-    assert init["serverInfo"] == {"name": "exergy-ledger", "version": "0.4.5rc1"}
+    assert init["serverInfo"] == {"name": "exergy-ledger", "version": "0.4.5"}
     assert ping == {}
     assert len(listing["tools"]) == 18
     assert all(("outputSchema" in entry) == structured for entry in listing["tools"])
