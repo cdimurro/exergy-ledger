@@ -376,8 +376,13 @@ def create_mcp_server(
 
     register_discovery_tools(server, target_db)
 
-    from ._mcp_companion_tools import has_companion_tables, register_companion_tools
+    from ._mcp_companion_tools import (
+        has_companion_tables,
+        register_companion_tools,
+        register_open_domain_tools,
+    )
 
+    register_open_domain_tools(server, target_db)
     if (
         include_companion
         if include_companion is not None

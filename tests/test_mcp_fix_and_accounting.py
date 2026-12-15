@@ -157,11 +157,15 @@ async def test_mcp_client_connects_in_memory_without_errors(tmp_path: Path):
     async with mcp.Client(server, raise_exceptions=True) as client:
         listed = await client.list_tools()
         names = {tool.name for tool in listed.tools}
-        assert len(names) == 14
+        assert len(names) == 18
         assert {
             "resolve_temperature_state",
             "describe_ledger",
             "summarize_ledger",
+            "query_material_circularity",
+            "query_biosphere_restoration",
+            "query_exergy_mismatch",
+            "evaluate_accounting_case",
         } <= names
         result = await client.call_tool(
             "resolve_temperature_state",
@@ -170,3 +174,39 @@ async def test_mcp_client_connects_in_memory_without_errors(tmp_path: Path):
         assert result.structured_content["ok"] is True
         bad = await client.call_tool("query_ledger", {"limit": 5})
         assert bad.structured_content["ok"] is True
+        mat = await client.call_tool("query_material_circularity", {"limit": 5})
+        assert mat.structured_content["ok"] is True
+        assert mat.structured_content["streams"]
+        bio = await client.call_tool("query_biosphere_restoration", {"limit": 5})
+        assert bio.structured_content["ok"] is True
+        assert bio.structured_content["stocks"]
+
+
+def test_cli_mcp_subcommand_and_server_json(monkeypatch, tmp_path: Path):
+    from exergy_ledger import __version__, mcp_server
+
+    captured: dict[str, object] = {}
+
+    def _fake_mcp_main(argv=None):
+        captured["argv"] = list(argv or [])
+        return 0
+
+    monkeypatch.setattr(mcp_server, "main", _fake_mcp_main)
+    rc = cli_main(["mcp", "--db", str(tmp_path / "x.sqlite"), "--no-auto-download"])
+    assert rc == 0
+    assert captured["argv"] == [
+        "--db",
+        str(tmp_path / "x.sqlite"),
+        "--no-auto-download",
+    ]
+
+    manifest = json.loads(
+        (Path(__file__).resolve().parents[1] / "server.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert manifest["version"] == __version__
+    pkg = manifest["packages"][0]
+    assert pkg["version"] == __version__
+    assert pkg["runtimeHint"] == "uvx"
+    assert pkg["packageArguments"][0]["value"] == "mcp"

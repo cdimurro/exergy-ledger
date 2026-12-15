@@ -286,6 +286,19 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_mcp(args: argparse.Namespace) -> int:
+    from .mcp_server import main as mcp_main
+
+    forwarded: list[str] = []
+    if args.db:
+        forwarded.extend(["--db", args.db])
+    if args.include_companion:
+        forwarded.append("--include-companion")
+    if args.no_auto_download:
+        forwarded.append("--no-auto-download")
+    return int(mcp_main(forwarded))
+
+
 def _cmd_download_db(args: argparse.Namespace) -> int:
     from .db_cache import download_published_db
 
@@ -452,6 +465,23 @@ def register_extended_commands(sub: argparse._SubParsersAction[Any]) -> None:
     )
     dl.add_argument("--json", action="store_true")
     dl.set_defaults(func=_cmd_download_db)
+
+    mc = sub.add_parser(
+        "mcp",
+        help="Run the zero-dependency stdio JSON-RPC MCP server.",
+    )
+    mc.add_argument("--db", default=None, help="Path to exergy_ledger.sqlite")
+    mc.add_argument(
+        "--include-companion",
+        action="store_true",
+        help="Expose optional cost/benchmark companion MCP tools.",
+    )
+    mc.add_argument(
+        "--no-auto-download",
+        action="store_true",
+        help="Disable automatic download of the published SQLite database when missing.",
+    )
+    mc.set_defaults(func=_cmd_mcp)
 
     from .cli_companion import register_companion_commands
 

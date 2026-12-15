@@ -259,7 +259,7 @@ def test_cli_resolve_http_resolve_and_12_tool_mcp(tmp_path: Path, capsys):
         async with Client(server, raise_exceptions=True) as client:
             tools = await client.list_tools()
             names = {t.name for t in tools.tools}
-            assert len(names) == 14
+            assert len(names) == 18
             assert {
                 "resolve_temperature_state",
                 "describe_ledger",
