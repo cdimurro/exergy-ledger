@@ -4,14 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exergy-ledger"
-version = "0.4.2"
+version = "0.4.3"
 description = "Open glocal physical-state energy-quality database, validation engine, and agent interface."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
 authors = [
-  { name = "Christopher DiMurro" },
   { name = "Exergy Lab" }
 ]
 classifiers = [

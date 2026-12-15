@@ -3,12 +3,11 @@ title: "Exergy Ledger: Open Physical-State Energy Quality Database"
 message: "If you use Exergy Ledger, please cite this software and the upstream open datasets listed in DATA_CARD.md."
 type: dataset
 authors:
-  - family-names: "DiMurro"
-    given-names: "Christopher"
+  - name: "Exergy Lab"
 repository-code: "https://github.com/cdimurro/exergy-ledger"
 license: "MIT"
-version: "0.4.1"
-date-released: "2026-12-12"
+version: "0.4.3"
+date-released: "2026-12-15"
 keywords:
   - exergy
   - thermodynamics
@@ -22,10 +21,9 @@ references:
   - type: software
     title: "quantity-and-quality"
     authors:
-      - family-names: "DiMurro"
-        given-names: "Christopher"
+      - name: "Exergy Lab"
     repository-code: "https://github.com/cdimurro/quantity-and-quality"
-    version: "0.13.3"
+    version: "0.14.1"
   - type: dataset
     title: "IndustryHeat-EU v1.0.0"
     doi: "10.5281/zenodo.17414346"
