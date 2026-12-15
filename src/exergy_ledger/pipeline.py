@@ -12,67 +12,22 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from ._pipeline_config import PipelineConfig
+from ._pipeline_ingest import RAW_FILENAMES, _ingest_all
 from .chains import build_chain_views
 from .companion_defaults import populate_open_companions
-from .constants import CANONICAL_T0_C, SPEC_VERSION
+from .constants import SPEC_VERSION
 from .excel_export import export_excel_v02
-from .ingesters import (
-    build_reference_physics_records,
-    ingest_doe_itac,
-    ingest_egrid_2023,
-    ingest_eia_seds,
-    ingest_ember_yearly,
-    ingest_eurostat_nrg_bal,
-    ingest_heapo_csv,
-    ingest_industry_heat_eu,
-    ingest_nrel_thermal_archive,
-    ingest_nrel_thermal_csv,
-    ingest_xai4heat_csv,
-    ingest_xai4heat_zip,
-)
 from .models import LedgerRecord, ValidationReport
-from .recompute import recompute_records_t0
 from .reports import write_pipeline_reports
 from .storage import write_csv, write_jsonl, write_parquet, write_sqlite
 from .validation import filter_public_release, validate_records
 from .vocab import load_sources, source_index
-from .web_export import export_web_bundle
 
-RAW_FILENAMES: dict[str, str] = {
-    "SRC-IHEU": "industry_heat_eu_v1.0.0.zip",
-    "SRC-EMBER": "ember_yearly_electricity_global.csv",
-    "SRC-EGRID": "epa_egrid_2023_summary_rev2.xlsx",
-    "SRC-EUROSTAT": "eurostat_nrg_bal_c_2022_latest.csv",
-    "SRC-EIA-SEDS": "eia_seds_use_all_btu.csv",
-    "SRC-DOE-ITAC": "doe_itac_database.zip",
-    "SRC-XAI4HEAT": "xai4heat_scada_2024.zip",
-    "SRC-NREL-THERM": "nrel_mfg_thermal_2014.tar.gz",
-}
+__all__ = ["BuildResult", "PipelineConfig", "run_build"]
 
-
-@dataclass
-class PipelineConfig:
-    """Configuration for a reproducible Exergy Ledger build."""
-
-    raw_dir: Path
-    output_dir: Path
-    sink_c: float = CANONICAL_T0_C
-    ember_years: tuple[int, ...] | None = (2022, 2023, 2024, 2025)
-    eurostat_years: tuple[int, ...] | None = (2022, 2023, 2024)
-    seds_years: tuple[int, ...] | None = (2022, 2023, 2024)
-    doe_itac_min_fy: int = 2020
-    doe_itac_max_fy: int | None = 2026
-    include_ember_regions: bool = False
-    include_reference_physics: bool = True
-    xai4heat_csv: Path | None = None
-    heapo_csv: Path | None = None
-    nrel_thermal_csv: Path | None = None
-    export_excel: bool = True
-    excel_max_rows: int = 500
-    export_reports: bool = True
-    web_dir: Path | None = None
-    strict_release_gate: bool = True
-    download_missing: bool = False
+# Used only inside run_build's web-export branch, so ruff cannot see the use.
+from .web_export import export_web_bundle  # noqa: F401
 
 
 @dataclass
@@ -187,91 +142,6 @@ def _select_excel_sample(
             if len(sample) >= max_rows:
                 return sample
     return sample
-
-
-def _ingest_all(config: PipelineConfig) -> tuple[list[LedgerRecord], dict[str, int]]:
-    all_records: list[LedgerRecord] = []
-    counts: dict[str, int] = {}
-
-    if config.include_reference_physics:
-        ref = build_reference_physics_records()
-        if abs(config.sink_c - CANONICAL_T0_C) > 1e-9:
-            ref = recompute_records_t0(ref, sink_c=config.sink_c)
-        all_records.extend(ref)
-        counts["SRC-REF-PHYSICS"] = len(ref)
-
-    iheu_path = config.raw_dir / RAW_FILENAMES["SRC-IHEU"]
-    if iheu_path.exists():
-        rows = ingest_industry_heat_eu(iheu_path, sink_c=config.sink_c)
-        all_records.extend(rows)
-        counts["SRC-IHEU"] = len(rows)
-
-    ember_path = config.raw_dir / RAW_FILENAMES["SRC-EMBER"]
-    if ember_path.exists():
-        rows = ingest_ember_yearly(
-            ember_path,
-            years=config.ember_years,
-            include_regions=config.include_ember_regions,
-        )
-        all_records.extend(rows)
-        counts["SRC-EMBER"] = len(rows)
-
-    egrid_path = config.raw_dir / RAW_FILENAMES["SRC-EGRID"]
-    if egrid_path.exists():
-        rows = ingest_egrid_2023(egrid_path)
-        all_records.extend(rows)
-        counts["SRC-EGRID"] = len(rows)
-
-    euro_path = config.raw_dir / RAW_FILENAMES["SRC-EUROSTAT"]
-    if euro_path.exists():
-        rows = ingest_eurostat_nrg_bal(euro_path, years=config.eurostat_years)
-        all_records.extend(rows)
-        counts["SRC-EUROSTAT"] = len(rows)
-
-    seds_path = config.raw_dir / RAW_FILENAMES["SRC-EIA-SEDS"]
-    if seds_path.exists():
-        rows = ingest_eia_seds(seds_path, years=config.seds_years)
-        all_records.extend(rows)
-        counts["SRC-EIA-SEDS"] = len(rows)
-
-    itac_path = config.raw_dir / RAW_FILENAMES["SRC-DOE-ITAC"]
-    if itac_path.exists():
-        rows = ingest_doe_itac(
-            itac_path,
-            min_fy=config.doe_itac_min_fy,
-            max_fy=config.doe_itac_max_fy,
-        )
-        all_records.extend(rows)
-        counts["SRC-DOE-ITAC"] = len(rows)
-
-    if config.xai4heat_csv and config.xai4heat_csv.exists():
-        rows = ingest_xai4heat_csv(config.xai4heat_csv)
-        all_records.extend(rows)
-        counts["SRC-XAI4HEAT"] = len(rows)
-    else:
-        xai_zip = config.raw_dir / RAW_FILENAMES["SRC-XAI4HEAT"]
-        if xai_zip.exists():
-            rows = ingest_xai4heat_zip(xai_zip)
-            all_records.extend(rows)
-            counts["SRC-XAI4HEAT"] = len(rows)
-
-    if config.heapo_csv and config.heapo_csv.exists():
-        rows = ingest_heapo_csv(config.heapo_csv)
-        all_records.extend(rows)
-        counts["SRC-HEAPO"] = len(rows)
-
-    if config.nrel_thermal_csv and config.nrel_thermal_csv.exists():
-        rows = ingest_nrel_thermal_csv(config.nrel_thermal_csv, sink_c=config.sink_c)
-        all_records.extend(rows)
-        counts["SRC-NREL-THERM"] = len(rows)
-    else:
-        nrel_tar = config.raw_dir / RAW_FILENAMES["SRC-NREL-THERM"]
-        if nrel_tar.exists():
-            rows = ingest_nrel_thermal_archive(nrel_tar, sink_c=config.sink_c)
-            all_records.extend(rows)
-            counts["SRC-NREL-THERM"] = len(rows)
-
-    return all_records, counts
 
 
 def run_build(config: PipelineConfig) -> BuildResult:

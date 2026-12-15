@@ -69,7 +69,7 @@ exergy-ledger build --download-missing --raw-dir data/raw --output-dir data/publ
 exergy-ledger validate data/published/exergy_ledger.sqlite --release-mode --json-schema
 ```
 
-Pre-built **SQLite, Parquet, CSV, Excel, and JSONL** files with SHA-256 checksums are also published on the [GitHub Releases](https://github.com/cdimurro/exergy-ledger/releases) page.
+Pre-built **SQLite, Parquet, CSV, Excel, and JSONL** files with SHA-256 checksums are published with the [v0.4.3 data release](https://github.com/cdimurro/exergy-ledger/releases/tag/v0.4.3). Package `0.4.5rc1` defaults to that unchanged dataset. Run `exergy-ledger download-db` to populate the versioned cache; the default asset is checked against an embedded digest, the expected schema and row count, and SQLite `quick_check` before use. The default cached asset is revalidated offline at startup. No download falls back to `latest`. For another dataset tag, `download-db --version <tag>` requires the checksum from that exact release.
 
 ### 2. Query Ready-to-Use SQL Views
 
@@ -126,7 +126,10 @@ exergy-ledger recompute --input data/published/exergy_ledger.sqlite \
 # Interactive browser explorer (DuckDB-WASM SQL drawer + live T0 slider) and read-only HTTP/CSV API
 exergy-ledger serve --db data/published/exergy_ledger.sqlite --web-dir web --port 8080
 
-# MCP server for AI agents and analytical assistants
+# MCP with the pinned GitHub release (add --no-auto-download for offline use)
+exergy-ledger-mcp
+
+# MCP with your own local build, not treated as a verified release
 exergy-ledger-mcp --db data/published/exergy_ledger.sqlite
 ```
 
@@ -137,6 +140,10 @@ Key read-only API endpoints when running `exergy-ledger serve`:
 - `/api/v1/prices`, `/api/v1/services`, `/api/v1/equipment`, `/api/v1/projects-public` — Open companion benchmark tables
 - `/api/v1/materials`, `/api/v1/circularity-matches`, `/api/v1/biosphere`, `/api/v1/restoration` — Open material and biosphere companion tables
 - `/api/v1/exergy-mismatch?max_fx=0.45` — Ranked exergy mismatch rows from the published database
+
+`--db` or `EXERGY_LEDGER_DB` selects a caller-supplied database without a release-verification claim. Without either, MCP does not pick up a similarly named file in the working directory. `describe_ledger` and `list_sources` distinguish verified release data, caller-supplied data, and missing/unverified release data. The default stdio surface has 18 tools; clients negotiating MCP `2025-06-18` or `2025-11-25` receive output schemas and structured success payloads alongside the same JSON text provided to older clients.
+
+`find_electrification_opportunities` reports a **reversible heating COP ceiling**, `carnot_heating_cop_ceiling_at_upper_temp`. It uses `Th/(Th - Tc)` in Kelvin, where `Th` is the heat point or closed upper temperature and `Tc` is the row's reference `T0`, not a measured heat-source temperature. It is neither a COP floor nor an equipment-performance prediction. The ceiling is null without a closed hot-side temperature and positive lift. New builds use the same field in `v_industrial_heat_bands`; the immutable v0.4.3 SQLite asset retains its historical `carnot_cop_floor_upper` column, which should not be used as a COP bound.
 
 MCP tools mirror the same surface: `query_material_circularity`, `query_biosphere_restoration`, and `query_exergy_mismatch` alongside the price, project, service, and accounting tools.
 

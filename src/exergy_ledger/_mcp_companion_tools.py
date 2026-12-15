@@ -7,6 +7,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from ._mcp_contract import missing_database
 from .accounting import (
     compute_fuel_to_service_cost,
     evaluate_replacement_decision,
@@ -25,14 +26,14 @@ from .materials_companion import (
 from .units_adapter import convert_energy_unit
 
 
-def has_companion_tables(db_path: Path) -> bool:
+def has_companion_tables(db_path: Path | None) -> bool:
     """Return True if at least one cost/benchmark companion table exists in db_path.
 
     Only the classic price, service, equipment, and project tables open the
     companion tool surface: a standard build also writes the open material and
     biosphere tables, and that must not change which tools a plain ledger serves.
     """
-    if not db_path.exists():
+    if db_path is None or not db_path.exists():
         return False
     try:
         with contextlib.closing(sqlite3.connect(db_path)) as conn:
@@ -47,15 +48,15 @@ def has_companion_tables(db_path: Path) -> bool:
 
 
 def _safe_query(
-    db_path: Path,
+    db_path: Path | None,
     table: str,
     *,
     geo_code: str | None = None,
     carrier: str | None = None,
     limit: int = 25,
 ) -> dict[str, Any]:
-    if not db_path.exists():
-        return {"ok": False, "error": f"database not found at {db_path}"}
+    if db_path is None or not db_path.exists():
+        return missing_database(db_path)
     bounded = max(1, min(int(limit), 200))
     try:
         rows = query_companion_table(
@@ -77,7 +78,7 @@ def _safe_query(
     return {"ok": True, "table": table, "count": len(rows), "rows": rows}
 
 
-def register_open_domain_tools(server: Any, target_db: Path) -> None:
+def register_open_domain_tools(server: Any, target_db: Path | None) -> None:
     """Register always-available open circularity, biosphere, mismatch, and accounting tools."""
 
     @server.tool()
@@ -149,8 +150,8 @@ def register_open_domain_tools(server: Any, target_db: Path) -> None:
         limit: int = 25,
     ) -> dict[str, Any]:
         """Rank low-quality empirical streams by destroyed exergy at T0 = 20 C."""
-        if not target_db.exists():
-            return {"ok": False, "error": f"database not found at {target_db}"}
+        if target_db is None or not target_db.exists():
+            return missing_database(target_db)
         bounded = max(1, min(int(limit), 200))
         try:
             with contextlib.closing(sqlite3.connect(target_db)) as conn:
@@ -227,7 +228,7 @@ def register_open_domain_tools(server: Any, target_db: Path) -> None:
         }
 
 
-def register_companion_tools(server: Any, target_db: Path) -> None:
+def register_companion_tools(server: Any, target_db: Path | None) -> None:
     """Register strictly public-only cost/benchmark companion and unit-conversion MCP tools."""
     # Gated on the database carrying optional price/service/equipment/project tables.
 
@@ -285,9 +286,9 @@ def register_companion_tools(server: Any, target_db: Path) -> None:
         )
 
 
-def _has_extended_companions(db_path: Path) -> bool:
+def _has_extended_companions(db_path: Path | None) -> bool:
     """True when the database carries the material or biosphere companion tables."""
-    if not db_path.exists():
+    if db_path is None or not db_path.exists():
         return False
     try:
         with contextlib.closing(sqlite3.connect(db_path)) as conn:

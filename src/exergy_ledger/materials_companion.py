@@ -18,6 +18,7 @@ from dataclasses import asdict, dataclass
 from typing import Any, Iterable
 
 from ._materials_reference import _MATCH_ROWS, _REDUCTION_MWH_PER_T, _STREAM_ROWS
+from ._numeric import finite_float as _finite
 
 GAS_CONSTANT_KJ_PER_MOL_K = 0.00831446261815324
 MWH_PER_MJ = 1.0 / 3600.0
@@ -93,15 +94,6 @@ TARGET_APPLICATIONS: frozenset[str] = frozenset(
         "fertilizer",
     }
 )
-
-
-def _finite(value: float, name: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"{name} must be numeric, got {value!r}")
-    val = float(value)
-    if not math.isfinite(val):
-        raise ValueError(f"{name} must be finite, got {value!r}")
-    return val
 
 
 def mole_fraction(

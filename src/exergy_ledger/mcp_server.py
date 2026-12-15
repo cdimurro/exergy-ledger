@@ -3,24 +3,26 @@
 from __future__ import annotations
 
 import argparse
-import sqlite3
+import sys
 from pathlib import Path
 from typing import Any, Sequence
 
-try:  # monorepo / editable install: one shared zero-dependency kit
-    from exergy_analyst.mcp_kit import Server, schema_for
-except ImportError:  # pragma: no cover - standalone install outside the monorepo
-    from ._mcp_fallback import Server, schema_for
-
-from .chains import build_chain_views
-from .constants import CANONICAL_T0_C, SPEC_VERSION
-from .db_cache import ensure_published_db, resolve_db_path
+from . import __version__
+from ._mcp_contract import OUTPUT_SCHEMAS, missing_database
+from ._mcp_data_tools import register_data_tools
+from ._mcp_fallback import Server, schema_for
+from .constants import CANONICAL_T0_C
+from .db_cache import (
+    DEFAULT_DATASET_VERSION,
+    PublishedDatabaseError,
+    caller_db_path,
+    ensure_published_db,
+)
 from .models import LedgerRecord
 from .notation import parse_ledger_notation, verify_ledger_notation
 from .recompute import recompute_records_t0
 from .resolver import resolve_temperature_state as _resolve_temperature
 from .storage import query_sqlite
-from .vocab import load_sources
 
 INSTRUCTIONS = (
     "Query the open glocal Exergy Ledger (v0.4). Call describe_ledger first to see safe "
@@ -31,19 +33,6 @@ INSTRUCTIONS = (
     "(including open-ended >1000 C bins)."
 )
 _FX_FIELDS = ("fx", "fx_low", "fx_high")
-_OPPORTUNITY_SQL = (
-    "SELECT e.geo_code, e.sector_code, e.source_label, e.period_start, e.source_c, "
-    "e.source_c_min, e.source_c_max, e.energy_mwh, e.fx, e.fx_low, e.fx_high, "
-    "e.accessible_exergy_mwh, e.accessible_exergy_mwh_low, "
-    "e.accessible_exergy_mwh_high, e.notation, e.source_id "
-    "FROM v_empirical_records e "
-    "JOIN record_scope s ON s.record_id = e.record_id "
-    "WHERE {clauses} ORDER BY e.energy_mwh DESC LIMIT ?"
-)
-
-
-def _resolve_db_path(db_path: Path | str | None = None) -> Path:
-    return resolve_db_path(db_path)
 
 
 def _resolve_tool(**state: Any) -> dict[str, Any]:
@@ -54,164 +43,37 @@ def _resolve_tool(**state: Any) -> dict[str, Any]:
 
 
 def create_mcp_server(
-    db_path: Path | str | None = None, *, include_companion: bool | None = None
+    db_path: Path | str | None = None,
+    *,
+    include_companion: bool | None = None,
+    auto_download: bool = False,
 ) -> Server:
-    """Create the Exergy Ledger MCP server without opening a network port."""
+    """Create a Ledger MCP server; explicit databases are not verified releases."""
 
-    target_db = _resolve_db_path(db_path)
-    server = Server("exergy-ledger", instructions=INSTRUCTIONS)
-
-    def _missing() -> dict[str, Any]:
-        return {
-            "ok": False,
-            "error": (
-                f"database not found at {target_db}; run 'exergy-ledger download-db' "
-                "or set EXERGY_LEDGER_DB"
-            ),
-        }
-
-    @server.tool()
-    def list_sources() -> dict[str, Any]:
-        """List registered open and adapter-only data sources with live DB counts."""
-        counts: dict[str, int] = {}
-        if target_db.exists():
-            conn = sqlite3.connect(target_db)
-            try:
-                counts = {
-                    sid: int(cnt)
-                    for sid, cnt in conn.execute(
-                        "SELECT source_id, COUNT(*) FROM records GROUP BY source_id"
-                    )
-                }
-            finally:
-                conn.close()
-        return {
-            "ok": True,
-            "spec_version": SPEC_VERSION,
-            "db_path": str(target_db),
-            "db_available": target_db.exists(),
-            "sources": [
-                {**s, "db_record_count": counts.get(s["source_id"], 0)}
-                for s in load_sources()
-            ],
-        }
-
-    @server.tool()
-    def query_ledger(
-        geo_code: str | None = None,
-        sector_code: str | None = None,
-        stage: str | None = None,
-        carrier: str | None = None,
-        source_id: str | None = None,
-        evidence_class: str | None = None,
-        fidelity_tier: str | None = None,
-        stream_type: str | None = None,
-        year: int | None = None,
-        scope: str | None = None,
-        min_temp_c: float | None = None,
-        max_temp_c: float | None = None,
-        include_reference: bool = False,
-        limit: int = 25,
-    ) -> dict[str, Any]:
-        """Query physical-state energy and exergy records from the SQLite ledger."""
-        if not target_db.exists():
-            return _missing()
+    target_db = caller_db_path(db_path)
+    dataset_version = None
+    status = "caller_supplied" if target_db is not None else "unavailable"
+    if target_db is None:
         try:
-            rows = query_sqlite(
-                target_db,
-                geo_code=geo_code,
-                sector_code=sector_code,
-                stage=stage,
-                carrier=carrier,
-                source_id=source_id,
-                evidence_class=evidence_class,
-                fidelity_tier=fidelity_tier,
-                stream_type=stream_type,
-                year=year,
-                scope=scope,
-                include_reference=include_reference,
-                min_temp_c=min_temp_c,
-                max_temp_c=max_temp_c,
-                limit=max(1, min(limit, 500)),
+            candidate = ensure_published_db(auto_download=auto_download)
+        except PublishedDatabaseError as exc:
+            print(
+                f"exergy-ledger: published database unavailable ({exc})",
+                file=sys.stderr,
             )
-        except ValueError as exc:
-            return {"ok": False, "error": str(exc)}
-        return {"ok": True, "count": len(rows), "records": rows}
-
-    @server.tool()
-    def get_chain_view(
-        chain_id: str | None = None,
-        geo_code: str | None = None,
-        source_id: str | None = None,
-        include_reference: bool = True,
-        limit: int = 25,
-    ) -> dict[str, Any]:
-        """Return interval-aware primary->applied Chain Views with second-law checks."""
-        if not target_db.exists():
-            return _missing()
-        rows = query_sqlite(
-            target_db,
-            geo_code=geo_code,
-            source_id=source_id,
-            include_reference=include_reference,
-            limit=5000,
-        )
-        recs = [LedgerRecord.from_dict(r) for r in rows]
-        if chain_id:
-            recs = [r for r in recs if r.chain_id == chain_id]
-        chains = [c.to_flat_dict() for c in build_chain_views(recs)][
-            : max(1, min(limit, 200))
-        ]
-        return {"ok": True, "count": len(chains), "chains": chains}
-
-    @server.tool()
-    def find_electrification_opportunities(
-        max_temp_c: float = 400.0,
-        geo_code: str | None = None,
-        sector_code: str | None = None,
-        exclude_aggregates: bool = True,
-        limit: int = 25,
-    ) -> dict[str, Any]:
-        """Find low/medium-temperature useful industrial heat suited for heat pumps and electrification."""
-        if not target_db.exists():
-            return _missing()
-        clauses = [
-            "e.stage = 'useful'",
-            "e.stream_type = 'heat'",
-            "((e.source_c IS NOT NULL AND e.source_c <= ?) OR "
-            "(e.source_c_max IS NOT NULL AND e.source_c_max <= ?))",
-        ]
-        params: list[Any] = [max_temp_c, max_temp_c]
-        if exclude_aggregates and not geo_code:
-            clauses.append("s.is_geo_aggregate = 0")
-        if geo_code:
-            clauses.append("e.geo_code = ?")
-            params.append(geo_code)
-        if sector_code:
-            clauses.append("e.sector_code = ?")
-            params.append(sector_code)
-        params.append(max(1, min(limit, 200)))
-        conn = sqlite3.connect(target_db)
-        conn.row_factory = sqlite3.Row
-        try:
-            items = []
-            for row in conn.execute(
-                _OPPORTUNITY_SQL.format(clauses=" AND ".join(clauses)), params
-            ):
-                record = dict(row)
-                upper = record["fx"] if record["fx"] is not None else record["fx_high"]
-                record["carnot_cop_floor_at_upper_temp"] = (
-                    round(1.0 / upper, 2) if upper and upper > 0 else None
-                )
-                items.append(record)
-        finally:
-            conn.close()
-        return {
-            "ok": True,
-            "max_temp_c": max_temp_c,
-            "count": len(items),
-            "opportunities": items,
-        }
+        else:
+            if candidate.exists():
+                target_db = candidate
+                status = "verified_release"
+                dataset_version = f"v{DEFAULT_DATASET_VERSION}"
+    provenance = {"database_status": status, "dataset_version": dataset_version}
+    server = Server(
+        "exergy-ledger",
+        version=__version__,
+        instructions=INSTRUCTIONS,
+        output_schemas=OUTPUT_SCHEMAS,
+    )
+    register_data_tools(server, target_db, provenance)
 
     @server.tool()
     def recompute_t0_preview(
@@ -222,8 +84,8 @@ def create_mcp_server(
         limit: int = 20,
     ) -> dict[str, Any]:
         """Preview dead-state T0 recomputation in memory without modifying stored files."""
-        if not target_db.exists():
-            return _missing()
+        if target_db is None or not target_db.exists():
+            return missing_database(target_db)
         rows = query_sqlite(
             target_db,
             geo_code=geo_code,
@@ -289,8 +151,8 @@ def create_mcp_server(
         limit: int = 25,
     ) -> dict[str, Any]:
         """Run the labeled Exergy Wedge electrification scenario with sensitivity ranges."""
-        if not target_db.exists():
-            return _missing()
+        if target_db is None or not target_db.exists():
+            return missing_database(target_db)
         from .scenarios import run_wedge_scenario
         from .storage import read_sqlite_records
 
@@ -310,8 +172,8 @@ def create_mcp_server(
         top_n: int = 20,
     ) -> dict[str, Any]:
         """Return the Exergy Blindness Index and top missing-state bounties."""
-        if not target_db.exists():
-            return _missing()
+        if target_db is None or not target_db.exists():
+            return missing_database(target_db)
         from .blindness import compute_blindness_index
         from .storage import read_sqlite_records
 
@@ -374,7 +236,7 @@ def create_mcp_server(
 
     from ._mcp_discovery import register_discovery_tools
 
-    register_discovery_tools(server, target_db)
+    register_discovery_tools(server, target_db, provenance)
 
     from ._mcp_companion_tools import (
         has_companion_tables,
@@ -408,11 +270,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Disable automatic download of the published SQLite database when missing.",
     )
     parsed = parser.parse_args(argv)
-    resolved_db = ensure_published_db(
-        parsed.db, auto_download=not parsed.no_auto_download
-    )
     return create_mcp_server(
-        db_path=resolved_db,
+        db_path=parsed.db,
+        auto_download=not parsed.no_auto_download,
         include_companion=True if parsed.include_companion else None,
     ).run_stdio()
 

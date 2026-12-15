@@ -41,7 +41,7 @@ SELECT 'v_source_summary', 'view', 0, 'source',
        'Discovering dataset coverage and fidelity before writing detailed queries.'
 UNION ALL
 SELECT 'v_industrial_heat_bands', 'view', 1, 'jurisdiction_sector_tempband',
-       'Leaf-only temperature-banded industrial heat across EU27 Member States (useful) and US states (final fuel input) with Carnot COP floor.',
+       'Leaf-only temperature-banded industrial heat across EU27 Member States (useful) and US states (final fuel input) with a reversible heating COP ceiling at the stated upper heat temperature and reference T0.',
        'Industrial process-heat temperature distributions and heat-pump/electrification screening.'
 UNION ALL
 SELECT 'v_electrification_opportunities_leaf', 'view', 1, 'jurisdiction_sector_tempband',
@@ -188,11 +188,19 @@ SELECT
     r.accessible_exergy_mwh,
     r.accessible_exergy_mwh_low,
     r.accessible_exergy_mwh_high,
+    r.sink_c AS carnot_cold_reservoir_c,
+    CASE WHEN r.fx_high_open = 0 THEN COALESCE(r.source_c_max, r.source_c) END
+        AS carnot_hot_reservoir_c,
     CASE
-        WHEN COALESCE(r.fx, r.fx_high) IS NOT NULL AND COALESCE(r.fx, r.fx_high) > 0
-        THEN ROUND(1.0 / COALESCE(r.fx, r.fx_high), 2)
+        WHEN r.fx_high_open = 0 AND r.sink_c > -273.15
+          AND COALESCE(r.source_c_max, r.source_c) > r.sink_c
+        THEN ROUND(
+            (COALESCE(r.source_c_max, r.source_c) + 273.15)
+              / (COALESCE(r.source_c_max, r.source_c) - r.sink_c),
+            2
+        )
         ELSE NULL
-    END AS carnot_cop_floor_upper,
+    END AS carnot_heating_cop_ceiling_at_upper_temp,
     r.fidelity_tier,
     r.evidence_class,
     r.notation,

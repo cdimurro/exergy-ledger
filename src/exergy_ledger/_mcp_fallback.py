@@ -1,10 +1,6 @@
-"""Minimal stdlib-only stand-in for the shared Exergy Lab MCP kit.
+"""Ledger JSON-RPC MCP registry and stdlib stdio server.
 
-Every Exergy Lab package can be installed on its own, outside the monorepo.
-When the shared kit is not importable, mcp_server falls back to this module so
-the server still speaks JSON-RPC 2.0 over stdio with zero third-party
-dependencies. It mirrors the kit's public contract; the shared kit is
-authoritative whenever both are available.
+The same registry supplies the optional official SDK adapter.
 """
 
 from __future__ import annotations
@@ -12,6 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any, Callable, Mapping
 
+from ._mcp_contract import LEGACY_PROTOCOL, SUPPORTED_PROTOCOLS, supports_structured
 from ._mcp_schema import schema_for
 from ._mcp_transport import register_sdk_handlers, sdk_server_class, serve_stdio
 
@@ -28,7 +25,7 @@ __all__ = [
     "tool_result",
 ]
 
-PROTOCOL_VERSION = "2024-11-05"
+PROTOCOL_VERSION = SUPPORTED_PROTOCOLS[-1]
 
 
 class MCPError(Exception):
@@ -56,13 +53,36 @@ class ToolNotFound(MethodNotFound):
         super().__init__(f"Unknown tool '{name}'")
 
 
-def tool_result(payload: Any, *, is_error: bool = False) -> dict[str, Any]:
-    text = json.dumps(payload, indent=None if is_error else 2, default=str)
-    return {"content": [{"type": "text", "text": text}], "isError": bool(is_error)}
+def tool_result(
+    payload: Any, *, is_error: bool = False, structured: bool = False
+) -> dict[str, Any]:
+    try:
+        text = json.dumps(
+            payload, indent=None if is_error else 2, default=str, allow_nan=False
+        )
+    except (TypeError, ValueError):
+        text = json.dumps(
+            {
+                "error": "Tool returned a result that cannot be encoded as strict JSON.",
+                "error_code": "invalid_tool_output",
+            }
+        )
+        is_error = True
+    result = {"content": [{"type": "text", "text": text}], "isError": bool(is_error)}
+    if structured and not is_error:
+        result["structuredContent"] = json.loads(text)
+    return result
 
 
 class ToolSpec:
-    __slots__ = ("name", "description", "input_schema", "handler", "annotations")
+    __slots__ = (
+        "name",
+        "description",
+        "input_schema",
+        "handler",
+        "annotations",
+        "output_schema",
+    )
 
     def __init__(
         self,
@@ -72,6 +92,7 @@ class ToolSpec:
         description: str | None = None,
         input_schema: Mapping[str, Any] | None = None,
         annotations: Mapping[str, Any] | None = None,
+        output_schema: Mapping[str, Any] | None = None,
     ) -> None:
         self.name = name
         self.handler = handler
@@ -79,13 +100,16 @@ class ToolSpec:
         self.description = description or (doc.splitlines()[0].strip() if doc else name)
         self.input_schema = dict(input_schema) if input_schema else schema_for(handler)
         self.annotations = dict(annotations) if annotations else None
+        self.output_schema = dict(output_schema) if output_schema else None
 
-    def as_dict(self) -> dict[str, Any]:
+    def as_dict(self, *, structured: bool = False) -> dict[str, Any]:
         entry: dict[str, Any] = {
             "name": self.name,
             "description": self.description,
             "inputSchema": self.input_schema,
         }
+        if structured and self.output_schema is not None:
+            entry["outputSchema"] = self.output_schema
         if self.annotations:
             entry["annotations"] = dict(self.annotations)
         return entry
@@ -113,8 +137,9 @@ class ToolSpec:
 
 
 class ToolRegistry:
-    def __init__(self) -> None:
+    def __init__(self, output_schemas: Mapping[str, Any] | None = None) -> None:
         self._tools: dict[str, ToolSpec] = {}
+        self._output_schemas = dict(output_schemas or {})
 
     def tool(
         self,
@@ -154,6 +179,7 @@ class ToolRegistry:
             description=description,
             input_schema=input_schema,
             annotations=annotations,
+            output_schema=self._output_schemas.get(name),
         )
         self._tools[name] = spec
         return spec
@@ -161,8 +187,8 @@ class ToolRegistry:
     def names(self) -> list[str]:
         return list(self._tools)
 
-    def list_tools(self) -> list[dict[str, Any]]:
-        return [spec.as_dict() for spec in self._tools.values()]
+    def list_tools(self, *, structured: bool = False) -> list[dict[str, Any]]:
+        return [spec.as_dict(structured=structured) for spec in self._tools.values()]
 
     def invoke(self, name: Any, arguments: Any) -> tuple[Any, bool]:
         """Run one tool and return (payload, is_error) without any transport wrapping."""
@@ -175,15 +201,28 @@ class ToolRegistry:
             raise InvalidParams("tools/call arguments must be an object")
         values = spec.prepare_arguments(arguments)
         try:
-            return spec.handler(**values), False
-        except MCPError as exc:
-            return {"error": exc.message}, True
+            payload = spec.handler(**values)
+        except (TypeError, ValueError) as exc:
+            return {"error": str(exc), "error_code": "invalid_arguments"}, True
         except Exception as exc:
-            return {"error": str(exc)}, True
+            return {"error": str(exc), "error_code": "tool_execution_failed"}, True
+        if (
+            isinstance(payload, dict)
+            and payload.get("ok") is False
+            and "error" in payload
+        ):
+            return {"error_code": "tool_request_failed", **payload}, True
+        return payload, False
 
-    def call_tool(self, name: Any, arguments: Any) -> dict[str, Any]:
+    def call_tool(
+        self, name: Any, arguments: Any, *, structured: bool = False
+    ) -> dict[str, Any]:
         payload, is_error = self.invoke(name, arguments)
-        return tool_result(payload, is_error=is_error)
+        return tool_result(
+            payload,
+            is_error=is_error,
+            structured=structured and self._tools[name].output_schema is not None,
+        )
 
 
 _SDK_SERVER: type = sdk_server_class()
@@ -200,9 +239,11 @@ class Server(_SDK_SERVER):  # type: ignore[misc, valid-type]
         instructions: str | None = None,
         protocol_version: str = PROTOCOL_VERSION,
         capabilities: Mapping[str, Any] | None = None,
+        output_schemas: Mapping[str, Any] | None = None,
     ) -> None:
-        self.registry = ToolRegistry()
+        self.registry = ToolRegistry(output_schemas)
         self.protocol_version = protocol_version
+        self._negotiated_protocol = LEGACY_PROTOCOL
         self.capabilities = dict(capabilities) if capabilities else {"tools": {}}
         if _SDK_SERVER is not object:
             super().__init__(name, version=version, instructions=instructions)
@@ -242,8 +283,18 @@ class Server(_SDK_SERVER):  # type: ignore[misc, valid-type]
 
     def dispatch(self, method: str, params: Any) -> Any:
         if method == "initialize":
+            if not isinstance(params, Mapping):
+                raise InvalidParams("initialize params must be an object")
+            offered = params.get("protocolVersion")
+            self._negotiated_protocol = (
+                offered
+                if offered in SUPPORTED_PROTOCOLS
+                else self.protocol_version
+                if offered
+                else LEGACY_PROTOCOL
+            )
             result: dict[str, Any] = {
-                "protocolVersion": self.protocol_version,
+                "protocolVersion": self._negotiated_protocol,
                 "capabilities": self.capabilities,
                 "serverInfo": {"name": self.name, "version": self.version},
             }
@@ -252,12 +303,15 @@ class Server(_SDK_SERVER):  # type: ignore[misc, valid-type]
             return result
         if method == "ping":
             return {}
+        structured = supports_structured(self._negotiated_protocol)
         if method == "tools/list":
-            return {"tools": self.registry.list_tools()}
+            return {"tools": self.registry.list_tools(structured=structured)}
         if method == "tools/call":
             if not isinstance(params, Mapping):
                 raise InvalidParams("tools/call params must be an object")
-            return self.registry.call_tool(params.get("name"), params.get("arguments"))
+            return self.registry.call_tool(
+                params.get("name"), params.get("arguments"), structured=structured
+            )
         raise MethodNotFound(f"Method not found: {method}")
 
     def run_stdio(self, stdin: Any = None, stdout: Any = None) -> int:

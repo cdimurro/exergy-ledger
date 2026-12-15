@@ -162,9 +162,7 @@ def test_load_weather_csv_and_mocked_open_meteo(tmp_path: Path) -> None:
         def __exit__(self, *args: object) -> None:
             self.close()
 
-    with patch(
-        "exergy_ledger.dynamic_t0.urlopen", return_value=_FakeResp(fake_payload)
-    ):
+    with patch("exergy_ledger._weather.urlopen", return_value=_FakeResp(fake_payload)):
         fetched = fetch_open_meteo_hourly(51.9, 4.4, "2025-01-01", "2025-01-01")
     assert len(fetched) == 2
     assert fetched[0].temp_c == pytest.approx(3.2)

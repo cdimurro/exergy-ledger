@@ -16,6 +16,7 @@ from dataclasses import asdict, dataclass
 from typing import Any, Iterable
 
 from ._biosphere_reference import RESTORATION_ROWS, STOCK_ROW_WIDTH, STOCK_ROWS
+from ._numeric import finite_float as _finite
 from .quality import petela_solar_exergy_factor_c
 
 KELVIN_OFFSET = 273.15
@@ -55,15 +56,6 @@ INTERVENTION_TYPES: frozenset[str] = frozenset(
 )
 # Solar_petela_fx is a property of the dead state (T0 / T_sun), not of the site.
 SOLAR_PETELA_FX = round(petela_solar_exergy_factor_c(CANONICAL_T0_C), 4)
-
-
-def _finite(value: float, name: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"{name} must be numeric, got {value!r}")
-    val = float(value)
-    if not math.isfinite(val):
-        raise ValueError(f"{name} must be finite, got {value!r}")
-    return val
 
 
 @dataclass

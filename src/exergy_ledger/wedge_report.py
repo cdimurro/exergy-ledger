@@ -185,7 +185,7 @@ def render_wedge_markdown(payload: dict[str, Any]) -> str:
             "",
             "## Top 15 Electrification Opportunities (Merit Order)",
             "",
-            "| Rank | Geo | Sector | Stream | Temp | Practical COP | Wedge Saved (TWh) | Notation | Source |",
+            "| Rank | Geo | Sector | Stream | Temp | Modeled COP range | Wedge Saved (TWh) | Notation | Source |",
             "| ---: | --- | --- | --- | --- | ---: | ---: | --- | --- |",
         ]
     )
@@ -203,7 +203,8 @@ def render_wedge_markdown(payload: dict[str, Any]) -> str:
             "",
             "## Screening Assumptions & Caveats",
             "",
-            f"- Second-law heat-pump efficiency interval: `{a['eta_second_law_low']:.2f}-{a['eta_second_law_high']:.2f}` of Carnot COP (capped at `COP <= {a['max_practical_cop']:.1f}`).",
+            f"- Second-law heat-pump efficiency interval: `{a['eta_second_law_low']:.2f}-{a['eta_second_law_high']:.2f}` times the reciprocal of the applicable exergy factor (capped at `COP <= {a['max_practical_cop']:.1f}`).",
+            "- For isothermal service, the reciprocal is the reversible heating COP ceiling between the stated service temperature and reference T0. It is not a minimum or a prediction of equipment COP.",
             f"- Fallback boiler HHV efficiency (only when no linked `final` stage exists in `chain_id`): `{a['default_boiler_eff_hhv']:.2f}`.",
             f"- Reference natural gas combustion factor (HHV): `{a['natural_gas_emissions_gco2e_per_kwh_hhv']:.1f} gCO2e/kWh`.",
             f"- Capacity factor denominator: `{a['operating_hours_per_year']:.0f} h/yr`.",

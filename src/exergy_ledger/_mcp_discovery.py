@@ -6,6 +6,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from ._mcp_contract import missing_database
 from .constants import CANONICAL_T0_C, SPEC_VERSION
 
 VALID_SCOPES: dict[str, str] = {
@@ -34,10 +35,10 @@ VALID_GROUP_BY: dict[str, str] = {
 }
 
 
-def describe_ledger_db(db_path: Path) -> dict[str, Any]:
+def describe_ledger_db(db_path: Path | None) -> dict[str, Any]:
     """Return a compact, self-describing navigation map of the SQLite ledger."""
-    if not db_path.exists():
-        return {"ok": False, "error": f"database not found at {db_path}"}
+    if db_path is None or not db_path.exists():
+        return missing_database(db_path)
 
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
@@ -86,6 +87,18 @@ def describe_ledger_db(db_path: Path) -> dict[str, Any]:
     finally:
         conn.close()
 
+    for entry in catalog:
+        if (
+            entry["object_name"] == "v_industrial_heat_bands"
+            and "COP floor" in entry["description"]
+        ):
+            entry["description"] = (
+                "Leaf industrial heat by temperature band. The historical "
+                "carnot_cop_floor_upper column is a stored reciprocal exergy factor, "
+                "not a minimum COP; use find_electrification_opportunities for the "
+                "reversible heating COP ceiling at stated reservoirs."
+            )
+
     return {
         "ok": True,
         "spec_version": SPEC_VERSION,
@@ -112,7 +125,7 @@ def describe_ledger_db(db_path: Path) -> dict[str, Any]:
 
 
 def summarize_ledger_db(
-    db_path: Path,
+    db_path: Path | None,
     *,
     group_by: str = "source_id",
     scope: str = "global_reconciled",
@@ -125,16 +138,18 @@ def summarize_ledger_db(
     limit: int = 50,
 ) -> dict[str, Any]:
     """Run a safe, parameterized server-side aggregation over the SQLite ledger."""
-    if not db_path.exists():
-        return {"ok": False, "error": f"database not found at {db_path}"}
+    if db_path is None or not db_path.exists():
+        return missing_database(db_path)
     if group_by not in VALID_GROUP_BY:
         return {
             "ok": False,
+            "error_code": "invalid_arguments",
             "error": f"invalid group_by {group_by!r}; choose from {sorted(VALID_GROUP_BY)}",
         }
     if scope not in VALID_SCOPES:
         return {
             "ok": False,
+            "error_code": "invalid_arguments",
             "error": f"invalid scope {scope!r}; choose from {sorted(VALID_SCOPES)}",
         }
 
@@ -208,13 +223,15 @@ def summarize_ledger_db(
     }
 
 
-def register_discovery_tools(server: Any, target_db: Path) -> None:
+def register_discovery_tools(
+    server: Any, target_db: Path | None, provenance: dict[str, Any]
+) -> None:
     """Register describe_ledger and summarize_ledger MCP tools on server."""
 
     @server.tool()
     def describe_ledger() -> dict[str, Any]:
         """Return a complete navigation map of tables, safe SQL views, sources, scopes, and fidelity counts."""
-        return describe_ledger_db(target_db)
+        return {**describe_ledger_db(target_db), **provenance}
 
     @server.tool()
     def summarize_ledger(

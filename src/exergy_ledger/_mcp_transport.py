@@ -13,6 +13,8 @@ import json
 import sys
 from typing import TYPE_CHECKING, Any
 
+from ._mcp_contract import LEGACY_PROTOCOL, supports_structured
+
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from ._mcp_fallback import Server, ToolRegistry
 
@@ -35,41 +37,50 @@ def register_sdk_handlers(server: Any, registry: ToolRegistry) -> None:
     except ImportError:  # pragma: no cover - only reached without the SDK
         return
 
-    async def list_tools(_context: Any, _params: Any) -> Any:
-        return types.ListToolsResult(
-            tools=[
-                types.Tool(
-                    name=entry["name"],
-                    description=entry["description"],
-                    input_schema=entry["inputSchema"],
-                )
-                for entry in registry.list_tools()
-            ]
-        )
+    from ._mcp_fallback import MCPError, tool_result
 
-    async def call_tool(_context: Any, params: Any) -> Any:
+    def listed(protocol: str) -> list[Any]:
+        return [
+            types.Tool.model_validate(entry)
+            for entry in registry.list_tools(structured=supports_structured(protocol))
+        ]
+
+    def called(protocol: str, name: str, arguments: Any) -> Any:
         try:
-            payload, is_error = registry.invoke(params.name, params.arguments)
-        except (
-            Exception
-        ) as exc:  # bad arguments are a tool result, not a transport fault
-            payload, is_error = {"error": str(exc)}, True
-        structured = payload if isinstance(payload, dict) else {"result": payload}
-        return types.CallToolResult(
-            content=[
-                types.TextContent(
-                    type="text",
-                    text=json.dumps(
-                        payload, indent=None if is_error else 2, default=str
-                    ),
-                )
-            ],
-            structured_content=json.loads(json.dumps(structured, default=str)),
-            is_error=is_error,
-        )
+            result = registry.call_tool(
+                name, arguments, structured=supports_structured(protocol)
+            )
+        except MCPError as exc:
+            result = tool_result(
+                {"error": exc.message, "error_code": exc.code}, is_error=True
+            )
+        return types.CallToolResult.model_validate(result)
 
-    server.add_request_handler("tools/list", types.PaginatedRequestParams, list_tools)
-    server.add_request_handler("tools/call", types.CallToolRequestParams, call_tool)
+    if hasattr(server, "add_request_handler"):
+
+        async def list_tools(context: Any, _params: Any) -> Any:
+            return types.ListToolsResult(tools=listed(context.protocol_version))
+
+        async def call_tool(context: Any, params: Any) -> Any:
+            return called(context.protocol_version, params.name, params.arguments)
+
+        server.add_request_handler(
+            "tools/list", types.PaginatedRequestParams, list_tools
+        )
+        server.add_request_handler("tools/call", types.CallToolRequestParams, call_tool)
+    else:
+        # MCP SDK 1.x dispatches these decorators after its own handshake.
+        def old_sdk_protocol() -> str:
+            client = getattr(server.request_context.session, "client_params", None)
+            return getattr(client, "protocolVersion", LEGACY_PROTOCOL)
+
+        @server.list_tools()
+        async def old_list_tools() -> list[Any]:
+            return listed(old_sdk_protocol())
+
+        @server.call_tool(validate_input=False)
+        async def old_call_tool(name: str, arguments: Any) -> Any:
+            return called(old_sdk_protocol(), name, arguments)
 
 
 def _read_content_length(stream: Any, first_line: bytes) -> int:
