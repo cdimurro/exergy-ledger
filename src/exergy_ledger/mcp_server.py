@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from . import __version__
-from ._mcp_contract import OUTPUT_SCHEMAS, missing_database
+from ._mcp_contract import OUTPUT_SCHEMAS, READ_ONLY_ANNOTATIONS, missing_database
 from ._mcp_data_tools import register_data_tools
 from ._mcp_fallback import Server, schema_for
 from .constants import CANONICAL_T0_C
@@ -75,7 +75,7 @@ def create_mcp_server(
     )
     register_data_tools(server, target_db, provenance)
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def recompute_t0_preview(
         sink_c: float = 25.0,
         geo_code: str | None = None,
@@ -115,7 +115,7 @@ def create_mcp_server(
             "records": diffs,
         }
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def verify_notation(notation: str) -> dict[str, Any]:
         """Independently re-derive and verify fx or fx bounds directly from a notation string."""
         try:
@@ -141,9 +141,10 @@ def create_mcp_server(
             "next_question."
         ),
         input_schema=schema_for(_resolve_temperature),
+        annotations=READ_ONLY_ANNOTATIONS,
     )
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def analyze_exergy_wedge(
         geo_code: str | None = None,
         sector_code: str | None = None,
@@ -165,7 +166,7 @@ def create_mcp_server(
         scen["top_opportunities"] = scen["top_opportunities"][: max(1, min(limit, 200))]
         return {"ok": True, **scen}
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_blindness_index(
         geo_code: str | None = None,
         group_by: str = "geo_source_carrier",
@@ -187,7 +188,7 @@ def create_mcp_server(
             "bounty_board": payload["bounty_board"][: max(1, min(top_n, 200))],
         }
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def match_symbiosis(
         max_distance_km: float = 10.0,
         min_pinch_k: float = 10.0,
@@ -207,7 +208,7 @@ def create_mcp_server(
         )
         return {"ok": True, **scen}
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def screen_thermal_storage(
         storage_temps_c: list[float] | None = None,
         sink_c: float = CANONICAL_T0_C,
@@ -226,7 +227,7 @@ def create_mcp_server(
             ),
         }
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def run_exergy_benchmark() -> dict[str, Any]:
         """Run the draft 25-case internal self-consistency suite (circularity check only)."""
         from .benchmark import evaluate_benchmark, load_benchmark, run_reference_solver

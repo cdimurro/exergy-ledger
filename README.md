@@ -1,5 +1,11 @@
 # Exergy Ledger
 
+[![PyPI](https://img.shields.io/pypi/v/exergy-ledger.svg)](https://pypi.org/project/exergy-ledger/)
+[![Python](https://img.shields.io/pypi/pyversions/exergy-ledger.svg)](https://pypi.org/project/exergy-ledger/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.cdimurro%2Fexergy--ledger-blue)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.cdimurro%2Fexergy-ledger)
+[![M8ven Score](https://m8ven.ai/badge/mcp/cdimurro/exergy-ledger)](https://m8ven.ai/mcp/cdimurro/exergy-ledger?s=readme)
+
 **An open physical-state database of energy quality, material circularity, and biosphere integrity.**
 
 Conventional energy statistics tell you how many megawatt-hours were produced or consumed, but not how much useful work that energy can actually perform. 1 MWh of electricity can deliver 1 MWh of useful work, whereas 1 MWh of 80 °C hot water can at most deliver 0.17 MWh of useful work relative to a 20 °C environment.
@@ -69,7 +75,7 @@ exergy-ledger build --download-missing --raw-dir data/raw --output-dir data/publ
 exergy-ledger validate data/published/exergy_ledger.sqlite --release-mode --json-schema
 ```
 
-Pre-built **SQLite, Parquet, CSV, Excel, and JSONL** files with SHA-256 checksums are published with the [v0.4.3 data release](https://github.com/cdimurro/exergy-ledger/releases/tag/v0.4.3). Package `0.4.5` defaults to that unchanged dataset. Run `exergy-ledger download-db` to populate the versioned cache; the default asset is checked against an embedded digest, the expected schema and row count, and SQLite `quick_check` before use. The default cached asset is revalidated offline at startup. No download falls back to `latest`. For another dataset tag, `download-db --version <tag>` requires the checksum from that exact release.
+Pre-built **SQLite, Parquet, CSV, Excel, and JSONL** files with SHA-256 checksums are published with the [v0.4.3 data release](https://github.com/cdimurro/exergy-ledger/releases/tag/v0.4.3). Package `0.4.6` defaults to that unchanged dataset. Run `exergy-ledger download-db` to populate the versioned cache; the default asset is checked against an embedded digest, the expected schema and row count, and SQLite `quick_check` before use. The default cached asset is revalidated offline at startup. No download falls back to `latest`. For another dataset tag, `download-db --version <tag>` requires the checksum from that exact release.
 
 ### 2. Query Ready-to-Use SQL Views
 

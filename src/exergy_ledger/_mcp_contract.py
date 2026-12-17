@@ -7,6 +7,12 @@ from typing import Any
 
 LEGACY_PROTOCOL = "2024-11-05"
 SUPPORTED_PROTOCOLS = (LEGACY_PROTOCOL, "2025-03-26", "2025-06-18", "2025-11-25")
+READ_ONLY_ANNOTATIONS: dict[str, bool] = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "idempotentHint": True,
+    "openWorldHint": False,
+}
 
 
 def supports_structured(protocol: str) -> bool:

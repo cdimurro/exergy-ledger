@@ -6,7 +6,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from ._mcp_contract import missing_database
+from ._mcp_contract import READ_ONLY_ANNOTATIONS, missing_database
 from .constants import CANONICAL_T0_C, SPEC_VERSION
 
 VALID_SCOPES: dict[str, str] = {
@@ -228,12 +228,12 @@ def register_discovery_tools(
 ) -> None:
     """Register describe_ledger and summarize_ledger MCP tools on server."""
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def describe_ledger() -> dict[str, Any]:
         """Return a complete navigation map of tables, safe SQL views, sources, scopes, and fidelity counts."""
         return {**describe_ledger_db(target_db), **provenance}
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def summarize_ledger(
         group_by: str = "source_id",
         scope: str = "global_reconciled",

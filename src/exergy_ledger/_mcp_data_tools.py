@@ -6,7 +6,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from ._mcp_contract import missing_database
+from ._mcp_contract import READ_ONLY_ANNOTATIONS, missing_database
 from .chains import build_chain_views
 from .constants import KELVIN_OFFSET, SPEC_VERSION
 from .models import LedgerRecord
@@ -34,7 +34,7 @@ _OPPORTUNITY_SQL = (
 def register_data_tools(
     server: Any, target_db: Path | None, provenance: dict[str, Any]
 ) -> None:
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def list_sources() -> dict[str, Any]:
         """List registered open and adapter-only data sources with live DB counts."""
         counts: dict[str, int] = {}
@@ -62,12 +62,13 @@ def register_data_tools(
         }
 
     @server.tool(
+        annotations=READ_ONLY_ANNOTATIONS,
         description=(
             "Query physical-state energy and exergy records from the SQLite ledger. "
             "Look up a single row by its exact record_id. "
             "Use source_id to filter by dataset, not by record. "
             "All supplied filters apply together; unknown physical values remain null."
-        )
+        ),
     )
     def query_ledger(
         geo_code: str | None = None,
@@ -113,7 +114,7 @@ def register_data_tools(
             return {"ok": False, "error": str(exc), "error_code": "invalid_arguments"}
         return {"ok": True, "count": len(rows), "records": rows}
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_chain_view(
         chain_id: str | None = None,
         geo_code: str | None = None,
@@ -139,7 +140,7 @@ def register_data_tools(
         ]
         return {"ok": True, "count": len(chains), "chains": chains}
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def find_electrification_opportunities(
         max_temp_c: float = 400.0,
         geo_code: str | None = None,

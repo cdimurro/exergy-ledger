@@ -117,7 +117,7 @@ from .wedge_report import (
     write_wedge_brief,
 )
 
-__version__ = "0.4.5"
+__version__ = "0.4.6"
 
 __all__ = [
     "BuildResult",

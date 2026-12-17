@@ -7,7 +7,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from ._mcp_contract import missing_database
+from ._mcp_contract import READ_ONLY_ANNOTATIONS, missing_database
 from .accounting import (
     compute_fuel_to_service_cost,
     evaluate_replacement_decision,
@@ -81,7 +81,7 @@ def _safe_query(
 def register_open_domain_tools(server: Any, target_db: Path | None) -> None:
     """Register always-available open circularity, biosphere, mismatch, and accounting tools."""
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def query_material_circularity(
         material_code: str | None = None,
         limit: int = 25,
@@ -116,7 +116,7 @@ def register_open_domain_tools(server: Any, target_db: Path | None) -> None:
             "matches": matches,
         }
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def query_biosphere_restoration(
         geo_code: str | None = None,
         limit: int = 25,
@@ -144,7 +144,7 @@ def register_open_domain_tools(server: Any, target_db: Path | None) -> None:
             "benchmarks": benchmarks,
         }
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def query_exergy_mismatch(
         max_fx: float = 0.45,
         limit: int = 25,
@@ -178,7 +178,7 @@ def register_open_domain_tools(server: Any, target_db: Path | None) -> None:
             "rows": payload,
         }
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def evaluate_accounting_case(
         mode: str = "service_cost",
         price_per_input_unit: float = 12.0,
@@ -232,7 +232,7 @@ def register_companion_tools(server: Any, target_db: Path | None) -> None:
     """Register strictly public-only cost/benchmark companion and unit-conversion MCP tools."""
     # Gated on the database carrying optional price/service/equipment/project tables.
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def query_companion_prices(
         geo_code: str | None = None,
         carrier: str | None = None,
@@ -247,7 +247,7 @@ def register_companion_tools(server: Any, target_db: Path | None) -> None:
             limit=limit,
         )
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def query_companion_projects(
         geo_code: str | None = None,
         limit: int = 25,
@@ -255,7 +255,7 @@ def register_companion_tools(server: Any, target_db: Path | None) -> None:
         """Query redistributable public project cost records from companion tables."""
         return _safe_query(target_db, "project_costs", geo_code=geo_code, limit=limit)
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def query_service_benchmarks(limit: int = 25) -> dict[str, Any]:
         """Query public reference service benchmarks and equipment performance maps."""
         svc = _safe_query(target_db, "service_benchmarks", limit=limit)
@@ -266,7 +266,7 @@ def register_companion_tools(server: Any, target_db: Path | None) -> None:
             "equipment": eq.get("rows", []),
         }
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def convert_energy_units(
         value: float,
         unit: str,

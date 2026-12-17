@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exergy-ledger"
-version = "0.4.5"
+version = "0.4.6"
 description = "Open glocal physical-state energy-quality database, validation engine, and agent interface."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -34,6 +34,8 @@ keywords = [
   "open-data",
   "energy-statistics",
   "second-law",
+  "mcp",
+  "ai-agents",
 ]
 dependencies = []
 
