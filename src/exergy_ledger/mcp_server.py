@@ -10,7 +10,7 @@ from typing import Any, Sequence
 from . import __version__
 from ._mcp_contract import OUTPUT_SCHEMAS, READ_ONLY_ANNOTATIONS, missing_database
 from ._mcp_data_tools import register_data_tools
-from ._mcp_fallback import Server, schema_for
+from ._mcp_fallback import Server, make_mcp_server, schema_for
 from .constants import CANONICAL_T0_C
 from .db_cache import (
     DEFAULT_DATASET_VERSION,
@@ -47,8 +47,9 @@ def create_mcp_server(
     *,
     include_companion: bool | None = None,
     auto_download: bool = False,
+    use_sdk: bool = True,
 ) -> Server:
-    """Create a Ledger MCP server; explicit databases are not verified releases."""
+    """Create a Ledger MCP server; pass use_sdk=False for fast zero-dependency stdio/vMCP."""
 
     target_db = caller_db_path(db_path)
     dataset_version = None
@@ -67,11 +68,12 @@ def create_mcp_server(
                 status = "verified_release"
                 dataset_version = f"v{DEFAULT_DATASET_VERSION}"
     provenance = {"database_status": status, "dataset_version": dataset_version}
-    server = Server(
+    server = make_mcp_server(
         "exergy-ledger",
         version=__version__,
         instructions=INSTRUCTIONS,
         output_schemas=OUTPUT_SCHEMAS,
+        use_sdk=use_sdk,
     )
     register_data_tools(server, target_db, provenance)
 
@@ -82,8 +84,9 @@ def create_mcp_server(
         source_id: str | None = None,
         include_reference: bool = True,
         limit: int = 20,
+        climate_profile: str | None = None,
     ) -> dict[str, Any]:
-        """Preview dead-state T0 recomputation in memory without modifying stored files."""
+        """Preview dead-state T0 recomputation (or 4-season climate_profile sweep) in memory."""
         if target_db is None or not target_db.exists():
             return missing_database(target_db)
         rows = query_sqlite(
@@ -107,13 +110,20 @@ def create_mcp_server(
             }
             for b, a in zip(before, recompute_records_t0(before, sink_c=sink_c))
         ]
-        return {
+        payload: dict[str, Any] = {
             "ok": True,
             "target_t0_c": sink_c,
             "canonical_t0_c": CANONICAL_T0_C,
             "count": len(diffs),
             "records": diffs,
         }
+        if climate_profile is not None:
+            from ._seasonal_t0 import evaluate_seasonal_t0_sweep
+
+            payload["seasonal_sweep"] = evaluate_seasonal_t0_sweep(
+                before, climate_profile=climate_profile
+            )
+        return payload
 
     @server.tool(annotations=READ_ONLY_ANNOTATIONS)
     def verify_notation(notation: str) -> dict[str, Any]:
@@ -275,6 +285,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         db_path=parsed.db,
         auto_download=not parsed.no_auto_download,
         include_companion=True if parsed.include_companion else None,
+        use_sdk=False,
     ).run_stdio()
 
 

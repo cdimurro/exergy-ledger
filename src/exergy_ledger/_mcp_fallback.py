@@ -225,11 +225,11 @@ class ToolRegistry:
         )
 
 
-_SDK_SERVER: type = sdk_server_class()
+_SDK_SERVER_CLS: type | None = None
 
 
-class Server(_SDK_SERVER):  # type: ignore[misc, valid-type]
-    """Tool registry plus stdio serving, and a real MCP server when the SDK exists."""
+class Server:
+    """Zero-dependency JSON-RPC MCP tool registry and stdio server."""
 
     def __init__(
         self,
@@ -245,13 +245,9 @@ class Server(_SDK_SERVER):  # type: ignore[misc, valid-type]
         self.protocol_version = protocol_version
         self._negotiated_protocol = LEGACY_PROTOCOL
         self.capabilities = dict(capabilities) if capabilities else {"tools": {}}
-        if _SDK_SERVER is not object:
-            super().__init__(name, version=version, instructions=instructions)
-            register_sdk_handlers(self, self.registry)
-        else:
-            self.name = name
-            self.version = version
-            self.instructions = instructions
+        self.name = name
+        self.version = version
+        self.instructions = instructions
 
     def tool(self, handler: Callable[..., Any] | None = None, **options: Any) -> Any:
         return self.registry.tool(handler, **options)
@@ -316,3 +312,64 @@ class Server(_SDK_SERVER):  # type: ignore[misc, valid-type]
 
     def run_stdio(self, stdin: Any = None, stdout: Any = None) -> int:
         return serve_stdio(self, stdin, stdout)
+
+
+def make_mcp_server(
+    name: str,
+    *,
+    version: str = "1.0.0",
+    instructions: str | None = None,
+    protocol_version: str = PROTOCOL_VERSION,
+    capabilities: Mapping[str, Any] | None = None,
+    output_schemas: Mapping[str, Any] | None = None,
+    use_sdk: bool = False,
+) -> Server:
+    """Construct a fast stdlib Server, or lazily wrap the official MCP SDK when requested."""
+
+    if not use_sdk:
+        return Server(
+            name,
+            version=version,
+            instructions=instructions,
+            protocol_version=protocol_version,
+            capabilities=capabilities,
+            output_schemas=output_schemas,
+        )
+    global _SDK_SERVER_CLS
+    if _SDK_SERVER_CLS is None:
+        sdk_base = sdk_server_class()
+        if sdk_base is object:
+            _SDK_SERVER_CLS = Server
+        else:
+
+            class _SdkBackedServer(Server, sdk_base):  # type: ignore[misc, valid-type]
+                def __init__(
+                    self,
+                    srv_name: str,
+                    *,
+                    version: str = "1.0.0",
+                    instructions: str | None = None,
+                    protocol_version: str = PROTOCOL_VERSION,
+                    capabilities: Mapping[str, Any] | None = None,
+                    output_schemas: Mapping[str, Any] | None = None,
+                ) -> None:
+                    self.registry = ToolRegistry(output_schemas)
+                    self.protocol_version = protocol_version
+                    self._negotiated_protocol = LEGACY_PROTOCOL
+                    self.capabilities = (
+                        dict(capabilities) if capabilities else {"tools": {}}
+                    )
+                    sdk_base.__init__(
+                        self, srv_name, version=version, instructions=instructions
+                    )
+                    register_sdk_handlers(self, self.registry)
+
+            _SDK_SERVER_CLS = _SdkBackedServer
+    return _SDK_SERVER_CLS(
+        name,
+        version=version,
+        instructions=instructions,
+        protocol_version=protocol_version,
+        capabilities=capabilities,
+        output_schemas=output_schemas,
+    )
