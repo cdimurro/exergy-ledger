@@ -52,14 +52,18 @@ def isolated_cache(tmp_path, monkeypatch):
 def pinned_payload(tmp_path, monkeypatch):
     body = _make_sample_sqlite(tmp_path / "fixture.sqlite")
     monkeypatch.setitem(
-        db_cache._RELEASES, "0.4.3", (hashlib.sha256(body).hexdigest(), 1)
+        db_cache._RELEASES, "0.5.3", (hashlib.sha256(body).hexdigest(), 1)
     )
     return body
 
 
 def test_pin_identity_and_explicit_path_precedence(monkeypatch):
-    assert __version__ == "0.5.2"
-    assert db_cache.cached_db_path().parent.name == "v0.4.3"
+    assert __version__ == "0.5.3"
+    assert db_cache.cached_db_path().parent.name == "v0.5.3"
+    assert db_cache._RELEASES["0.5.3"] == (
+        "01859890e62ea9a52d982bcdfe1e35617ec8441eab85ce6f7bb9e30098e52bb1",
+        20124,
+    )
     assert db_cache._RELEASES["0.4.3"] == (
         "932dfe814c1ce82cb9b66bee95c3bf523a41415c53cf995f808ed1b3a4579775",
         20113,
@@ -88,7 +92,7 @@ def test_default_download_and_offline_revalidation(pinned_payload, monkeypatch):
     monkeypatch.setattr(db_cache.urllib.request, "urlopen", open_asset)
     target = db_cache.ensure_published_db()
     assert calls == [
-        "https://github.com/cdimurro/exergy-ledger/releases/download/v0.4.3/exergy_ledger.sqlite"
+        "https://github.com/cdimurro/exergy-ledger/releases/download/v0.5.3/exergy_ledger.sqlite"
     ]
     assert target == db_cache.cached_db_path()
     monkeypatch.setattr(db_cache.urllib.request, "urlopen", _no_network)
@@ -97,7 +101,7 @@ def test_default_download_and_offline_revalidation(pinned_payload, monkeypatch):
     server = create_mcp_server()
     info, _ = server.registry.invoke("list_sources", {})
     assert info["database_status"] == "verified_release"
-    assert info["dataset_version"] == "v0.4.3"
+    assert info["dataset_version"] == "v0.5.3"
 
 
 @pytest.mark.parametrize(
@@ -177,7 +181,7 @@ def test_other_versions_require_usable_exact_checksum(
 
 def test_tagged_asset_404_never_uses_latest(pinned_payload, monkeypatch, capsys):
     def open_asset(req, timeout):
-        assert req.full_url.endswith("/releases/download/v0.4.3/exergy_ledger.sqlite")
+        assert req.full_url.endswith("/releases/download/v0.5.3/exergy_ledger.sqlite")
         raise urllib.error.HTTPError(req.full_url, 404, "Not Found", None, None)
 
     monkeypatch.setattr(db_cache.urllib.request, "urlopen", open_asset)
@@ -202,7 +206,7 @@ def test_matching_hash_does_not_replace_schema_integrity_and_count_checks(
             extra=1 if issue == "count" else 0,
         )
     monkeypatch.setitem(
-        db_cache._RELEASES, "0.4.3", (hashlib.sha256(payload).hexdigest(), 1)
+        db_cache._RELEASES, "0.5.3", (hashlib.sha256(payload).hexdigest(), 1)
     )
     monkeypatch.setattr(
         db_cache.urllib.request, "urlopen", lambda *_a, **_kw: io.BytesIO(payload)
@@ -226,7 +230,7 @@ def test_cli_reports_verified_pinned_cache(pinned_payload, monkeypatch, capsys):
         "ok": True,
         "db_path": str(db_cache.cached_db_path()),
         "bytes": len(pinned_payload),
-        "dataset_version": "v0.4.3",
+        "dataset_version": "v0.5.3",
         "sha256_verified": True,
     }
 

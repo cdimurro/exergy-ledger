@@ -15,7 +15,7 @@ from .constants import (
     SPEC_VERSION as SPEC_VERSION,
 )
 
-__version__ = "0.5.2"
+__version__ = "0.5.3"
 
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "break_even_input_price": (".accounting", "break_even_input_price"),

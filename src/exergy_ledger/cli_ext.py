@@ -162,7 +162,7 @@ def register_extended_commands(sub: argparse._SubParsersAction[Any]) -> None:
     dl.add_argument(
         "--version",
         default=None,
-        help="Exact dataset release tag (default: v0.4.3, not the package version)",
+        help="Exact dataset release tag (default: v0.5.3)",
     )
     dl.add_argument(
         "--force", action="store_true", help="Re-download even if cached file exists"

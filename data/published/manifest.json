@@ -1,41 +1,41 @@
 {
   "spec_version": "0.2",
-  "generated_at_utc": "2026-12-22T21:09:45.340362+00:00",
+  "generated_at_utc": "2026-12-22T22:14:13.028624+00:00",
   "canonical_t0_c": 20.0,
-  "records_total": 20094,
-  "records_published": 20094,
-  "chains_count": 14798,
+  "records_total": 20124,
+  "records_published": 20124,
+  "chains_count": 14819,
   "sources_ingested": {
     "SRC-REF-PHYSICS": 21,
     "SRC-IHEU": 3180,
     "SRC-EMBER": 1412,
     "SRC-EGRID": 80,
-    "SRC-EUROSTAT": 4021,
+    "SRC-EUROSTAT": 4031,
     "SRC-EIA-SEDS": 1215,
-    "SRC-DOE-ITAC": 7615,
+    "SRC-DOE-ITAC": 7635,
     "SRC-XAI4HEAT": 190,
     "SRC-NREL-THERM": 2360
   },
   "by_stage": {
-    "final": 16575,
+    "final": 16599,
     "useful": 1693,
     "applied": 3,
-    "primary": 561,
-    "secondary": 1262
+    "primary": 564,
+    "secondary": 1265
   },
   "by_fidelity_tier": {
-    "F2": 7105,
+    "F2": 7124,
     "F1": 8905,
-    "F0": 3894,
+    "F0": 3905,
     "F3": 190
   },
   "by_evidence_class": {
     "Derived": 209,
     "Bounded": 3084,
-    "Reported": 16801
+    "Reported": 16831
   },
   "by_qa_status": {
-    "pass": 20094
+    "pass": 20124
   },
   "companion_counts": {
     "material_streams": 22,
@@ -64,27 +64,27 @@
   ],
   "validation_summary": {
     "ok": true,
-    "passed": 20094,
+    "passed": 20124,
     "warned": 0,
     "failed": 0,
     "error_count": 0,
     "warning_count": 0
   },
   "artifact_sha256": {
-    "sqlite": "9c6d96cf42cebbd829bd10b16cdad178e7afea0d08ac777f72235784d71d9f7e",
-    "csv": "d93782810349c2d0da009fcc8c927c7399d89b97a979c28c530ddb8ee8339a4d",
-    "jsonl": "72ed16e2ea3786e50f874ad433c1c095bd2bfec87cf8b202f94b9eb127d5238d",
-    "chains_csv": "2acebec73990f1d1e76199685f27db799f24d8533d3e15e2eda775c9642c7694",
-    "parquet": "d62d7e593a12425806dcd9a94ab8613bd6fc61bc6ee3dadb3f45a4a85c88a479",
-    "excel": "a961f9c1cf5dafa38fabbf2e39a28aeb21d8ffade6d2b986891b19592b4217a3",
-    "blindness_md": "6086f26dc5868708f7d3fa5ef3c82dc54f4763edf6166763179280690906315b",
-    "blindness_json": "1b8aba162d7e257fb5c9c105b71e2ae4324eb2bc9098797e31045cbc422cb846",
+    "sqlite": "01859890e62ea9a52d982bcdfe1e35617ec8441eab85ce6f7bb9e30098e52bb1",
+    "csv": "24f5498b857cf6d75d2af024e1a19f588ddf06362a6347bc97eeccbf2cfc75df",
+    "jsonl": "c6f9387c460f5610bb10389e7cfa316bd2aea94df7529263ce8d9057e143466b",
+    "chains_csv": "712bdc7800dd4e4e21397aabe8bab036b78b485d4bf2d9412e8167bd0d6fb244",
+    "parquet": "e42370404082735cbd1dc94f1547f9703e3a1395770ca80612eb5d0ece5236f6",
+    "excel": "f7d3be7a826df4af0ef30cf1bbe84cd504acd52890e0c58a21f9f6724767375b",
+    "blindness_md": "ff33d0f0932df200947aec3d3084f929061add109be372cca4cfff5cd03456e7",
+    "blindness_json": "12468775a1f6a43d04226909cd459c4ed628a1425110ed2b0e2bf16db454f3d1",
     "eu_heat_energy_vs_exergy_md": "e10c4a237ba701e6e38484313aaf879475b435ad4d14ecb04ce4204211ca2a2e",
     "eu_heat_energy_vs_exergy_json": "fd932698e3f0d3fc5ebccaa4d3e23e98d88f8a448a8b83bc2b3da2921a0909ff",
     "eu27_wedge_scenario_md": "7c6bfec774b113413caf426555c0af91d42d3446add1485a30d414ba53c23464",
     "eu27_wedge_scenario_json": "deeb09cc158e6bd07ae7c9829d9fd4709605be53fc8cc0e2d6033cf741a4245d",
     "symbiosis_archetype_scenario_json": "8f3fe093bc6c6a5622b874dd6f342f77d8b4c8e8345ce6526f064346e17ca566",
-    "web_bundle": "f8be645b23ab397364d541e93c10280a543169fab915a52a111bbcc197ed767d",
+    "web_bundle": "94ef9502000e0e41123eca2809658a4ef3c97c6e13a2c0ecfb4b5fa012fd26a0",
     "sources": "190a744c71b4b3003aae9379865d6138364a1b88f5bb984b63c4422f9a148734"
   }
 }

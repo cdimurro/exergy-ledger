@@ -42,7 +42,7 @@ All data in Exergy Ledger comes from verified public-domain or open-licensed sou
 | **IndustryHeat-EU** | EU27 + 27 Member States (12 subsectors) | Industrial final and useful heat demand broken down by temperature band | CC-BY-4.0 |
 | **Ember Yearly Electricity** | 209 countries & economies (2020–2025) | Annual electricity generation, demand, capacity, and emissions intensity | CC-BY-4.0 |
 | **EPA eGRID** | US national, 27 subregions, 50 states + DC/PR | Power-sector generation mix and grid emission rates | Public Domain |
-| **US DOE ITAC Plant Audits** | 4,035 US manufacturing facilities (`FY >= 2020`) | Metered facility electricity and fuel usage, plus energy-saving measure economics | Public Domain |
+| **US DOE ITAC Plant Audits** | 4,025 US manufacturing facilities (`FY >= 2020`) | Metered facility electricity and fuel usage, plus energy-saving measure economics | Public Domain |
 | **Physical Reference Chains** | Standard textbook benchmarks | Exact thermodynamic baselines for heat pumps, boilers, steam, chillers, PV, and separation | CC0-1.0 |
 
 ### Companion Domains (same database, separate tables)
@@ -75,7 +75,7 @@ exergy-ledger build --download-missing --raw-dir data/raw --output-dir data/publ
 exergy-ledger validate data/published/exergy_ledger.sqlite --release-mode --json-schema
 ```
 
-Pre-built **SQLite, Parquet, CSV, Excel, and JSONL** files with SHA-256 checksums are published with the [v0.4.3 data release](https://github.com/cdimurro/exergy-ledger/releases/tag/v0.4.3). Package `0.4.6` defaults to that unchanged dataset. Run `exergy-ledger download-db` to populate the versioned cache; the default asset is checked against an embedded digest, the expected schema and row count, and SQLite `quick_check` before use. The default cached asset is revalidated offline at startup. No download falls back to `latest`. For another dataset tag, `download-db --version <tag>` requires the checksum from that exact release.
+Pre-built **SQLite, Parquet, CSV, Excel, and JSONL** files with SHA-256 checksums are published with the [v0.5.3 data release](https://github.com/cdimurro/exergy-ledger/releases/tag/v0.5.3). Package `0.5.3` defaults to that dataset; record IDs from the earlier v0.4.3 dataset are unchanged. Run `exergy-ledger download-db` to populate the versioned cache; the default asset is checked against an embedded digest, the expected schema and row count, and SQLite `quick_check` before use. The default cached asset is revalidated offline at startup. No download falls back to `latest`. For another dataset tag, `download-db --version <tag>` requires the checksum from that exact release.
 
 ### 2. Query Ready-to-Use SQL Views
 
@@ -83,10 +83,10 @@ The SQLite database includes pre-built analytical views for the most common ques
 
 | View | Use It For |
 |---|---|
-| `v_global_reconciled` | Global final energy across 259 jurisdictions (`45,718 TWh`) ready for aggregation |
+| `v_global_reconciled` | Global final energy across 259 jurisdictions (`45,692 TWh`) ready for aggregation |
 | `v_electrification_opportunities_leaf` | Useful industrial process heat `<= 400 °C` ranked by energy volume (`148.2 TWh_th`) |
-| `v_multi_stage_chains` | Multi-stage conversion chains (`1,598` chains) comparing input and output exergy |
-| `v_facility_audits` | Metered US manufacturing plant audits (`7,925` records across `4,035` facilities) |
+| `v_multi_stage_chains` | Multi-stage conversion chains (`1,693` chains) comparing input and output exergy |
+| `v_facility_audits` | Metered US plant audits and district-heating substations (`7,825` records across `4,030` sites) |
 | `v_reference_chains` | Exact thermodynamic benchmark chains (heat pumps vs. boilers, steam, chillers) |
 | `v_exergy_mismatch` | Empirical streams with `fx < 0.45` ranked by destroyed exergy, entropy generated, and matching efficiency |
 | `v_second_law_headroom` | Records and multi-stage chains ranked by destroyed exergy and Second-Law efficiency |
@@ -149,7 +149,7 @@ Key read-only API endpoints when running `exergy-ledger serve`:
 
 `--db` or `EXERGY_LEDGER_DB` selects a caller-supplied database without a release-verification claim. Without either, MCP does not pick up a similarly named file in the working directory. `describe_ledger` and `list_sources` distinguish verified release data, caller-supplied data, and missing/unverified release data. The default stdio surface has 18 tools; clients negotiating MCP `2025-06-18` or `2025-11-25` receive output schemas and structured success payloads alongside the same JSON text provided to older clients.
 
-`find_electrification_opportunities` reports a **reversible heating COP ceiling**, `carnot_heating_cop_ceiling_at_upper_temp`. It uses `Th/(Th - Tc)` in Kelvin, where `Th` is the heat point or closed upper temperature and `Tc` is the row's reference `T0`, not a measured heat-source temperature. It is neither a COP floor nor an equipment-performance prediction. The ceiling is null without a closed hot-side temperature and positive lift. New builds use the same field in `v_industrial_heat_bands`; the immutable v0.4.3 SQLite asset retains its historical `carnot_cop_floor_upper` column, which should not be used as a COP bound.
+`find_electrification_opportunities` reports a **reversible heating COP ceiling**, `carnot_heating_cop_ceiling_at_upper_temp`. It uses `Th/(Th - Tc)` in Kelvin, where `Th` is the heat point or closed upper temperature and `Tc` is the row's reference `T0`, not a measured heat-source temperature. It is neither a COP floor nor an equipment-performance prediction. The ceiling is null without a closed hot-side temperature and positive lift. The v0.5.3 dataset uses the same field in `v_industrial_heat_bands`; the older v0.4.3 SQLite asset retains its historical `carnot_cop_floor_upper` column, which should not be used as a COP bound.
 
 MCP tools mirror the same surface: `query_material_circularity`, `query_biosphere_restoration`, and `query_exergy_mismatch` alongside the price, project, service, and accounting tools.
 

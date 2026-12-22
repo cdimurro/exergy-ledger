@@ -16,13 +16,17 @@ from .constants import SPEC_VERSION
 
 DEFAULT_REPO = "cdimurro/exergy-ledger"
 DEFAULT_LOCAL_DB = Path("data/published/exergy_ledger.sqlite")
-DEFAULT_DATASET_VERSION = "0.4.3"
+DEFAULT_DATASET_VERSION = "0.5.3"
 DB_ASSET_NAME = "exergy_ledger.sqlite"
 CHECKSUM_ASSET_NAME = "SHA256SUMS.txt"
 _CHUNK_BYTES = 1024 * 1024
 _HEADERS = {"User-Agent": "exergy-ledger-db-cache"}
 _RELEASES = {
     # Published SHA256SUMS.txt, not the in-repository local build manifest.
+    "0.5.3": (
+        "01859890e62ea9a52d982bcdfe1e35617ec8441eab85ce6f7bb9e30098e52bb1",
+        20124,
+    ),
     "0.4.3": (
         "932dfe814c1ce82cb9b66bee95c3bf523a41415c53cf995f808ed1b3a4579775",
         20113,

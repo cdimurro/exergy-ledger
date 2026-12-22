@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from ._pipeline_config import PipelineConfig
 from ._pipeline_ingest import RAW_FILENAMES, _ingest_all
 from .chains import build_chain_views
@@ -19,6 +20,7 @@ from .companion_defaults import populate_open_companions
 from .constants import SPEC_VERSION
 from .excel_export import export_excel_v02
 from .models import LedgerRecord, ValidationReport
+from .record_ids import apply_stable_record_ids
 from .reports import write_pipeline_reports
 from .storage import write_csv, write_jsonl, write_parquet, write_sqlite
 from .validation import filter_public_release, validate_records
@@ -28,6 +30,11 @@ __all__ = ["BuildResult", "PipelineConfig", "run_build"]
 
 # Used only inside run_build's web-export branch, so ruff cannot see the use.
 from .web_export import export_web_bundle  # noqa: F401
+
+# EIA answers 403 unless the User-Agent names the project and a contact URL.
+_USER_AGENT = (
+    f"exergy-ledger/{__version__} (+https://github.com/cdimurro/exergy-ledger)"
+)
 
 
 @dataclass
@@ -77,9 +84,7 @@ def ensure_open_raw_files(
             url = idx[sid].get("download_url")
             if not url:
                 continue
-            req = urllib.request.Request(
-                url, headers={"User-Agent": "exergy-ledger/0.2"}
-            )
+            req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
             with urllib.request.urlopen(req, timeout=180) as resp:
                 dest.write_bytes(resp.read())
         paths[sid] = dest
@@ -150,6 +155,7 @@ def run_build(config: PipelineConfig) -> BuildResult:
         ensure_open_raw_files(config.raw_dir)
 
     all_records, source_counts = _ingest_all(config)
+    apply_stable_record_ids(all_records)
     total_ingested = len(all_records)
     to_publish = (
         filter_public_release(all_records)

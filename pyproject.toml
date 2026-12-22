@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exergy-ledger"
-version = "0.5.2"
+version = "0.5.3"
 description = "Open glocal physical-state energy-quality database, validation engine, and agent interface."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -74,7 +74,7 @@ exergy-ledger-mcp = "exergy_ledger.mcp_server:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-exergy_ledger = ["data/*.json", "py.typed"]
+exergy_ledger = ["data/*.json", "data/*.tsv.gz", "py.typed"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "rl/src"]

@@ -1,6 +1,6 @@
 ---
 name: exergy-ledger
-description: Query and reconcile the 20,113-row open physical-state Exergy Ledger SQLite database, find industrial electrification opportunities, measure F0 physical blindness, and screen symbiosis/storage/circularity via the 21 exergy-ledger MCP tools.
+description: Query and reconcile the 20,124-row open physical-state Exergy Ledger SQLite database, find industrial electrification opportunities, measure F0 physical blindness, and screen symbiosis/storage/circularity via the 21 exergy-ledger MCP tools.
 ---
 
 # Exergy Ledger Agent Skill (Layer 3 — 21 MCP Tools)
