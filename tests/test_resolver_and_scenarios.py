@@ -43,7 +43,19 @@ WEB_DIR = REPO_ROOT / "web"
 
 def test_temperature_dictionary_all_entries_cited_and_valid():
     entries = load_temperature_dictionary()
-    assert len(entries) >= 20
+    assert len(entries) >= 33
+    process_ids = {entry["process_id"] for entry in entries}
+    assert {
+        "soda_ash_trona_calcination",
+        "gypsum_calcination_drywall",
+        "automotive_paint_curing",
+        "rubber_vulcanization_curing",
+        "electronics_reflow_soldering",
+        "bakery_oven_baking",
+        "wastewater_anaerobic_digestion",
+        "aluminum_hot_extrusion",
+        "cast_iron_melting_holding",
+    } <= process_ids
     for entry in entries:
         assert entry["process_id"]
         assert entry["label"]

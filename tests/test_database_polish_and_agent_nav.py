@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 
@@ -300,6 +301,72 @@ def test_doe_itac_filters_placeholder_sentinels_and_future_fy() -> None:
     # 261 high-cost (>= $50/MMBtu) 1 MMBtu form sentinels removed; <=5 low-cost lines may remain
     assert len(other_1mmbtu) <= 5
     assert all(not r.period_start.startswith("2026-") for r in recs)
+
+
+@pytest.mark.skipif(
+    not (RAW_DIR / "doe_itac_database.zip").exists(),
+    reason="DOE ITAC raw ZIP not present",
+)
+def test_doe_itac_products_breakdown_and_anomaly_handling() -> None:
+    recs = ingest_doe_itac(RAW_DIR / "doe_itac_database.zip", min_fy=2020, max_fy=2026)
+    by_id_stream: dict[tuple[str, str], dict] = {}
+    for rec in recs:
+        params = json.loads(rec.transform_params or "{}")
+        by_id_stream[(params["assessment_id"], rec.stream_id or "")] = params
+
+    # Layer 1 PRODUCTS text is preserved without altering NAICS codes.
+    assert by_id_stream[("WM0159", "natural_gas")]["products"] == "Fuel Ethanol"
+    assert by_id_stream[("BS0152", "natural_gas")]["products"] == "Malt"
+
+    # E3-E12 breakdown preserves named carriers (e.g., E8 coal).
+    assert (
+        by_id_stream[("UU0202", "other_fuels")]["other_fuel_breakdown"]["E8"]["carrier"]
+        == "coal"
+    )
+    assert (
+        by_id_stream[("LT8401", "other_fuels")]["other_fuel_breakdown"]["E8"]["carrier"]
+        == "coal"
+    )
+
+    # Exact duplicate E11/E12 copies and extreme non-$1 E12 unit errors are filtered out
+    # and recorded in filtered_other_fuels for auditability.
+    for aid, reason in (
+        ("SU0532", "duplicate_of_E2"),
+        ("SU0581", "duplicate_of_E2"),
+        ("SU0507", "extreme_low_unit_cost"),
+        ("UD1092", "extreme_low_unit_cost"),
+    ):
+        assert (aid, "other_fuels") not in by_id_stream
+        filtered = by_id_stream[(aid, "natural_gas")]["filtered_other_fuels"]
+        assert any(item["reason"] == reason for item in filtered)
+
+    lt8385_other = by_id_stream[("LT8385", "other_fuels")]
+    assert "E4" in lt8385_other["other_fuel_breakdown"]
+    assert "E12" not in lt8385_other["other_fuel_breakdown"]
+    assert any(
+        item["reason"] == "duplicate_of_E4"
+        for item in lt8385_other["filtered_other_fuels"]
+    )
+
+    # Ambiguous $1 biogas/other-gas sentinels and low-cost NG rows stay verbatim
+    # with explicit anomaly metadata rather than being silently deleted.
+    assert by_id_stream[("LE0573", "other_fuels")]["anomalies"][0] == {
+        "code": "cost_sentinel_1usd",
+        "source_column": "E11",
+        "carrier": "other_gas",
+        "usage_mmbtu": 63329.0,
+        "cost_usd": 1.0,
+        "naics_wastewater": True,
+    }
+    assert (
+        by_id_stream[("SF0620", "other_fuels")]["anomalies"][0]["naics_wastewater"]
+        is True
+    )
+    for aid in ("CL2110", "CL2111", "CL2112", "GT0996"):
+        assert (
+            by_id_stream[(aid, "natural_gas")]["anomalies"][0]["code"]
+            == "low_unit_cost"
+        )
 
 
 @pytest.mark.skipif(

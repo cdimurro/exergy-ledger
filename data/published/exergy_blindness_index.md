@@ -1,12 +1,12 @@
 # Exergy Blindness Index (F0 Missing-State Share)
 
 Verified Layer 1-3 empirical share of reported energy lacking temperature or carrier-state metadata (`fidelity_tier = F0`).
-Scope: `deduplicated_leaf_latest_year` (excludes aggregate EU27/USA/TOTAL overlaps, multi-stage double counting, and multi-year duplicate national balances; 20,077 raw empirical rows in DB).
+Scope: `deduplicated_leaf_latest_year` (excludes aggregate EU27/USA/TOTAL overlaps, multi-stage double counting, and multi-year duplicate national balances; 20,073 raw empirical rows in DB).
 
-- **Deduplicated empirical records**: 12,930
-- **F0 blind records**: 1,807
-- **Deduplicated empirical energy**: 58,939.65 TWh
-- **F0 blind energy**: 4,050.31 TWh (6.87%)
+- **Deduplicated empirical records**: 12,926
+- **F0 blind records**: 1,803
+- **Deduplicated empirical energy**: 58,938.04 TWh
+- **F0 blind energy**: 4,048.70 TWh (6.87%)
 
 ## Per-Source Exergy Blindness Breakdown
 
@@ -15,7 +15,7 @@ Scope: `deduplicated_leaf_latest_year` (excludes aggregate EU27/USA/TOTAL overla
 | `SRC-EUROSTAT` | `final` | 754 | 234 | 11,555.00 | 1,848.48 | 16.00% | carrier, energy_basis, return_c, sink_c, source_c, source_c_max, source_c_min |
 | `SRC-IHEU` | `final` | 1,525 | 951 | 2,315.84 | 1,602.21 | 69.18% | carrier, energy_basis |
 | `SRC-EIA-SEDS` | `final` | 397 | 92 | 10,110.27 | 592.11 | 5.86% | chemical_exergy_reference_factor |
-| `SRC-DOE-ITAC` | `final` | 7,619 | 530 | 86.36 | 7.51 | 8.69% | carrier, energy_basis |
+| `SRC-DOE-ITAC` | `final` | 7,615 | 526 | 84.75 | 5.90 | 6.96% | carrier, energy_basis |
 | `SRC-EMBER` | `final` | 208 | 0 | 27,434.35 | 0.00 | 0.00% | none (F1+) |
 | `SRC-EGRID` | `secondary` | 52 | 0 | 4,190.97 | 0.00 | 0.00% | none (F1+) |
 | `SRC-NREL-THERM` | `final` | 2,360 | 0 | 3,246.85 | 0.00 | 0.00% | none (F1+) |

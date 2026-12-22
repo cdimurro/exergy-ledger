@@ -41,7 +41,7 @@ Electrifying **490.3 TWh_th** of industrial useful heat (currently requiring **9
 
 ## Top 15 Electrification Opportunities (Merit Order)
 
-| Rank | Geo | Sector | Stream | Temp | Practical COP | Wedge Saved (TWh) | Notation | Source |
+| Rank | Geo | Sector | Stream | Temp | Modeled COP range | Wedge Saved (TWh) | Notation | Source |
 | ---: | --- | --- | --- | --- | ---: | ---: | --- | --- |
 | 1 | EU27 | `17` | Pulp and Paper (TWh) / Non-electric process heat (<100 C) | 20-100 C | 1.87-7.00 | 75.97-107.11 | 79.2196 TWh_th, fx = 0.00-0.21 [Th = 20-100 C, T0 = 20 C] | `SRC-IHEU` |
 | 2 | EU27 | `10-12` | Food, Beverages and Tobacco (TWh) / Non-electric process heat (<100 C) | 20-100 C | 1.87-7.00 | 39.27-47.54 | 21.0351 TWh_th, fx = 0.00-0.21 [Th = 20-100 C, T0 = 20 C] | `SRC-IHEU` |
@@ -61,7 +61,8 @@ Electrifying **490.3 TWh_th** of industrial useful heat (currently requiring **9
 
 ## Screening Assumptions & Caveats
 
-- Second-law heat-pump efficiency interval: `0.40-0.55` of Carnot COP (capped at `COP <= 7.0`).
+- Second-law heat-pump efficiency interval: `0.40-0.55` times the reciprocal of the applicable exergy factor (capped at `COP <= 7.0`).
+- For isothermal service, the reciprocal is the reversible heating COP ceiling between the stated service temperature and reference T0. It is not a minimum or a prediction of equipment COP.
 - Fallback boiler HHV efficiency (only when no linked `final` stage exists in `chain_id`): `0.85`.
 - Reference natural gas combustion factor (HHV): `182.0 gCO2e/kWh`.
 - Capacity factor denominator: `6000 h/yr`.

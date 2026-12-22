@@ -82,6 +82,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 176470.58823529413,
       "avoided_tco2e": 32117.64705882353,
+      "exergy_destroyed_avoided_mwh": 183529.4117647059,
+      "entropy_generated_avoided_mj_per_k": 2253815.0515194996,
+      "exergy_matching_efficiency": 0.6167111403542118,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -104,6 +107,9 @@
       "boost_electricity_mwh": 17500.0,
       "net_fuel_displaced_mwh": 164705.88235294117,
       "avoided_tco2e": 25601.470588235294,
+      "exergy_destroyed_avoided_mwh": 153794.11764705883,
+      "entropy_generated_avoided_mj_per_k": 1888653.670576196,
+      "exergy_matching_efficiency": 1.0,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -126,6 +132,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 111764.70588235294,
       "avoided_tco2e": 20341.176470588234,
+      "exergy_destroyed_avoided_mwh": 116235.29411764706,
+      "entropy_generated_avoided_mj_per_k": 1427416.1992956828,
+      "exergy_matching_efficiency": 0.7309560222096848,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -148,6 +157,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 129411.76470588235,
       "avoided_tco2e": 23552.941176470587,
+      "exergy_destroyed_avoided_mwh": 134588.23529411765,
+      "entropy_generated_avoided_mj_per_k": 1652797.704447633,
+      "exergy_matching_efficiency": 0.6837737942752399,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -170,6 +182,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 129411.76470588235,
       "avoided_tco2e": 23552.941176470587,
+      "exergy_destroyed_avoided_mwh": 134588.23529411765,
+      "entropy_generated_avoided_mj_per_k": 1652797.704447633,
+      "exergy_matching_efficiency": 0.40447488249854385,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -192,6 +207,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 111764.70588235294,
       "avoided_tco2e": 20341.176470588234,
+      "exergy_destroyed_avoided_mwh": 116235.29411764706,
+      "entropy_generated_avoided_mj_per_k": 1427416.1992956828,
+      "exergy_matching_efficiency": 0.47940329247993635,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -214,6 +232,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 64705.882352941175,
       "avoided_tco2e": 11776.470588235294,
+      "exergy_destroyed_avoided_mwh": 67294.11764705883,
+      "entropy_generated_avoided_mj_per_k": 826398.8522238164,
+      "exergy_matching_efficiency": 0.47754891945252703,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -236,6 +257,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 64705.882352941175,
       "avoided_tco2e": 11776.470588235294,
+      "exergy_destroyed_avoided_mwh": 67294.11764705883,
+      "entropy_generated_avoided_mj_per_k": 826398.8522238164,
+      "exergy_matching_efficiency": 0.6811288986292501,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -258,6 +282,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 64705.882352941175,
       "avoided_tco2e": 11776.470588235294,
+      "exergy_destroyed_avoided_mwh": 67294.11764705883,
+      "entropy_generated_avoided_mj_per_k": 826398.8522238164,
+      "exergy_matching_efficiency": 0.40291033898343803,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -280,6 +307,9 @@
       "boost_electricity_mwh": 16964.635260341904,
       "net_fuel_displaced_mwh": 52941.17647058824,
       "avoided_tco2e": 5394.135302561584,
+      "exergy_destroyed_avoided_mwh": 38094.18826906987,
+      "entropy_generated_avoided_mj_per_k": 467811.96578083414,
+      "exergy_matching_efficiency": 1.0,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -302,6 +332,9 @@
       "boost_electricity_mwh": 19076.68828691339,
       "net_fuel_displaced_mwh": 52941.17647058824,
       "avoided_tco2e": 4866.122045918712,
+      "exergy_destroyed_avoided_mwh": 35982.13524249838,
+      "entropy_generated_avoided_mj_per_k": 441875.1044618597,
+      "exergy_matching_efficiency": 1.0,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -324,6 +357,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 70588.23529411765,
       "avoided_tco2e": 12847.058823529413,
+      "exergy_destroyed_avoided_mwh": 73411.76470588236,
+      "entropy_generated_avoided_mj_per_k": 901526.0206077999,
+      "exergy_matching_efficiency": 0.28175217152710824,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -346,6 +382,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 70588.23529411765,
       "avoided_tco2e": 12847.058823529413,
+      "exergy_destroyed_avoided_mwh": 73411.76470588236,
+      "entropy_generated_avoided_mj_per_k": 901526.0206077999,
+      "exergy_matching_efficiency": 0.4018636383863422,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -368,6 +407,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 70588.23529411765,
       "avoided_tco2e": 12847.058823529413,
+      "exergy_destroyed_avoided_mwh": 73411.76470588236,
+      "entropy_generated_avoided_mj_per_k": 901526.0206077999,
+      "exergy_matching_efficiency": 0.23771567333761295,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -390,6 +432,9 @@
       "boost_electricity_mwh": 8616.975441619992,
       "net_fuel_displaced_mwh": 52941.17647058824,
       "avoided_tco2e": 7481.050257242061,
+      "exergy_destroyed_avoided_mwh": 46441.848087791775,
+      "entropy_generated_avoided_mj_per_k": 570324.5884907058,
+      "exergy_matching_efficiency": 1.0,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -412,6 +457,9 @@
       "boost_electricity_mwh": 4375.0,
       "net_fuel_displaced_mwh": 41176.470588235294,
       "avoided_tco2e": 6400.367647058823,
+      "exergy_destroyed_avoided_mwh": 38448.529411764706,
+      "entropy_generated_avoided_mj_per_k": 472163.417644049,
+      "exergy_matching_efficiency": 1.0,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -434,6 +482,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 41176.470588235294,
       "avoided_tco2e": 7494.117647058823,
+      "exergy_destroyed_avoided_mwh": 42823.529411764706,
+      "entropy_generated_avoided_mj_per_k": 525890.1786878832,
+      "exergy_matching_efficiency": 0.18460039581614274,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -456,6 +507,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 41176.470588235294,
       "avoided_tco2e": 7494.117647058823,
+      "exergy_destroyed_avoided_mwh": 42823.529411764706,
+      "entropy_generated_avoided_mj_per_k": 525890.1786878832,
+      "exergy_matching_efficiency": 0.2632958827190318,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     },
@@ -478,6 +532,9 @@
       "boost_electricity_mwh": 0.0,
       "net_fuel_displaced_mwh": 41176.470588235294,
       "avoided_tco2e": 7494.117647058823,
+      "exergy_destroyed_avoided_mwh": 42823.529411764706,
+      "entropy_generated_avoided_mj_per_k": 525890.1786878832,
+      "exergy_matching_efficiency": 0.15574824907996204,
       "fidelity_tier": "F2",
       "screening_caveat": "F2 screening only (T0=20.0 C, great-circle distance, gas boiler 0.85 eff / 0.182 tCO2e/MWh_HHV); not pipe-routing or site-certified design."
     }

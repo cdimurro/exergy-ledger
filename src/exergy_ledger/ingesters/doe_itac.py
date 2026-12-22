@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 import zipfile
 from datetime import date
 from pathlib import Path
@@ -12,19 +11,15 @@ from typing import Any
 
 from ..models import LedgerRecord
 from ..quality import compute_quality
+from ._doe_itac_helpers import (
+    OTHER_FUEL_CARRIERS,
+    clean_text,
+    detect_natural_gas_anomaly,
+    extract_other_fuels,
+    pos_float,
+)
 
-_OTHER_FUEL_COLS = tuple(f"E{idx}_plant_usage" for idx in range(3, 13))
 _QQ = "qq-fuel-lookup@0.13.3"
-
-
-def _pos_float(value: Any) -> float | None:
-    if value is None or value == "":
-        return None
-    try:
-        parsed = float(value)
-    except (TypeError, ValueError):
-        return None
-    return parsed if math.isfinite(parsed) and parsed > 0.0 else None
 
 
 def _clean_naics(value: Any) -> tuple[str, str]:
@@ -178,11 +173,13 @@ def ingest_doe_itac(
     ret_date = retrieved_date or date.today().isoformat()
     header, rows = _iter_assess_rows(zip_or_xlsx_path)
     col = {name: i for i, name in enumerate(header)}
-    other_pairs = [
-        (col[c], col.get(c.replace("_usage", "_cost")))
-        for c in _OTHER_FUEL_COLS
-        if c in col
+    other_cols = [
+        (code, col[f"{code}_plant_usage"], col.get(f"{code}_plant_cost"))
+        for code in OTHER_FUEL_CARRIERS
+        if f"{code}_plant_usage" in col
     ]
+    e2_cost_col = col.get("E2_plant_cost")
+    products_col = col.get("PRODUCTS")
 
     records: list[LedgerRecord] = []
     seen_chains: set[str] = set()
@@ -214,23 +211,21 @@ def ingest_doe_itac(
         )
         sector, sec_scheme = _clean_naics(row[col["NAICS"]] if "NAICS" in col else None)
         ec_val = (
-            _pos_float(row[col["EC_plant_usage"]]) if "EC_plant_usage" in col else None
+            pos_float(row[col["EC_plant_usage"]]) if "EC_plant_usage" in col else None
         )
         e2_val = (
-            _pos_float(row[col["E2_plant_usage"]]) if "E2_plant_usage" in col else None
+            pos_float(row[col["E2_plant_usage"]]) if "E2_plant_usage" in col else None
         )
-        other_vals = []
-        for u_idx, c_idx in other_pairs:
-            v = _pos_float(row[u_idx])
-            if v is None:
-                continue
-            # DOE ITAC auditors enter literal 1 MMBtu as a form sentinel when only dollar
-            # cost is known for non-metered industrial gases (E11) or other energy (E12).
-            cost_val = _pos_float(row[c_idx]) if c_idx is not None else None
-            if v == 1.0 and cost_val is not None and cost_val >= 50.0:
-                continue
-            other_vals.append(v)
-        other_sum = sum(other_vals) if other_vals else None
+        e2_cost = pos_float(row[e2_cost_col]) if e2_cost_col is not None else None
+        other_sum, other_breakdown, filtered_other, other_anomalies = (
+            extract_other_fuels(
+                row,
+                other_cols,
+                e2_val=e2_val,
+                e2_cost=e2_cost,
+                sector_code=sector,
+            )
+        )
 
         if deduplicate_assessments:
             signature = _assessment_signature(
@@ -246,13 +241,18 @@ def ingest_doe_itac(
             "fy": fy,
             "state": state,
         }
+        if products_col is not None and (products := clean_text(row[products_col])):
+            meta_base["products"] = products
         for key, cname in (
             ("employees", "EMPLOYEES"),
             ("plant_area_sqft", "PLANT_AREA"),
             ("prod_hours", "PRODHOURS"),
         ):
-            if cname in col and (parsed := _pos_float(row[col[cname]])) is not None:
+            if cname in col and (parsed := pos_float(row[col[cname]])) is not None:
                 meta_base[key] = parsed
+        if filtered_other:
+            meta_base["filtered_other_fuels"] = filtered_other
+        ng_anomaly = detect_natural_gas_anomaly(e2_val, e2_cost)
 
         for (
             sid,
@@ -268,6 +268,13 @@ def ingest_doe_itac(
             label,
         ) in _facility_streams(ec_val, e2_val, other_sum):
             seq += 1
+            stream_meta: dict[str, Any] = {**meta_base, "stream": sid}
+            if sid == "natural_gas" and ng_anomaly is not None:
+                stream_meta["anomalies"] = [ng_anomaly]
+            elif sid == "other_fuels":
+                stream_meta["other_fuel_breakdown"] = other_breakdown
+                if other_anomalies:
+                    stream_meta["anomalies"] = other_anomalies
             rec = LedgerRecord(
                 record_id=f"ITAC-{seq:06d}",
                 chain_id=chain_id,
@@ -298,9 +305,7 @@ def ingest_doe_itac(
                 source_unit=src_unit,
                 source_label=f"{assess_id} | {state} | {label}",
                 transform_id=xform,
-                transform_params=json.dumps(
-                    {**meta_base, "stream": sid}, sort_keys=True
-                ),
+                transform_params=json.dumps(stream_meta, sort_keys=True),
                 license="US-Gov-Public-Domain",
                 redistributable="Y",
                 retrieved_date=ret_date,
