@@ -174,11 +174,16 @@ def ingest_nrel_thermal_archive(
             state_abbr = _US_FIPS_STATE.get(int(m.group(1)))
             if not state_abbr:
                 continue
+            if member.size > 200 * 1024 * 1024:
+                continue
             fobj = tf.extractfile(member)
             if fobj is None:
                 continue
+            member_bytes = fobj.read(200 * 1024 * 1024 + 1)
+            if len(member_bytes) > 200 * 1024 * 1024:
+                raise ValueError(f"Tar member {member.name!r} exceeds 200 MiB safety limit.")
             tbl = pq.read_table(
-                io.BytesIO(fobj.read()),
+                io.BytesIO(member_bytes),
                 columns=["naics", "End_use", "MECS_FT", "Temp_C", "MMBtu"],
             )
             naics_col = tbl.column("naics").to_pylist()
