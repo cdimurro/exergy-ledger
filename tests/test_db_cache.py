@@ -58,7 +58,7 @@ def pinned_payload(tmp_path, monkeypatch):
 
 
 def test_pin_identity_and_explicit_path_precedence(monkeypatch):
-    assert __version__ == "0.5.0"
+    assert __version__ == "0.5.1"
     assert db_cache.cached_db_path().parent.name == "v0.4.3"
     assert db_cache._RELEASES["0.4.3"] == (
         "932dfe814c1ce82cb9b66bee95c3bf523a41415c53cf995f808ed1b3a4579775",

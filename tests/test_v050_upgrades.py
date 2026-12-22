@@ -22,7 +22,7 @@ from exergy_ledger import (
 
 
 def test_version_and_fast_stdio_server_startup() -> None:
-    assert __version__ == "0.5.0"
+    assert __version__ == "0.5.1"
     t0 = time.perf_counter()
     proc = subprocess.run(
         [
